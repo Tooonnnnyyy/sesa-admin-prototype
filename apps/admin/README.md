@@ -1,10 +1,22 @@
-# SESA admin — development entry
+# SESA admin review prototype
 
-Status: design review. This directory reserves the intended monorepo app boundary; it is not a running application yet.
+Working mock-only Next.js app. Synthetic fixtures; edits persist in each browser's localStorage, never the public website.
 
-- [Figma prototype](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2&starting-point-node-id=8%3A2&scaling=scale-down)
-- [Review and handoff](../../docs/admin-prototype/README.md)
-- [Implementation scope](../../docs/admin-prototype/IMPLEMENTATION.md)
-- Shared admin tokens: `packages/ui/src/styles/admin-tokens.css`
+```sh
+corepack pnpm install --ignore-scripts
+corepack pnpm --filter admin dev
+```
 
-The eventual app should reuse `@repo/ui`, `@repo/api`, `@repo/db` and `@repo/env` once lead-approved admin contracts exist. Design review does not require database credentials.
+Local URL: http://127.0.0.1:3100
+
+- Events: EN/FR content, dates, links, validation, preview, create/edit, combined search/filter/sort.
+- Resources: source, category/course, tier, languages, access, pricing and format.
+- Members: public profile editing, email uniqueness, reversible retirement/restoration. Public role fields are not admin permissions.
+- Shared @repo/ui Button/Input/Textarea/Dialog; semantic tokens in both themes.
+- Light/Dark preference, dirty-state confirmation, browser-storage errors, responsive layout.
+- No authentication, backend mutations, uploads or shared saves. English admin chrome; bilingual event content.
+
+Build: `corepack pnpm --filter admin build` (static export to `out/`).
+Existing checks: `corepack pnpm --filter admin test`, `corepack pnpm --filter admin check-types`.
+
+[Personal Figma](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB) · [Handoff](../../docs/admin-prototype/README.md)

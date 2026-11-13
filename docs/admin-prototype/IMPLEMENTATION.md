@@ -20,6 +20,10 @@
 
 Proposed application validations and all admin mutations need explicit server contracts; current public API/schema does not prove they exist.
 
+## Mock implementation delivered
+
+apps/admin now contains a static-exportable Next.js prototype with synthetic local state, schema-shaped fields, validation, preview, search/filter/sort/paging, retirement/restoration, theme persistence and dirty-state prompts. It reuses shared UI primitives and semantic tokens. Production auth, mutations and storage are still pending team contracts.
+
 ## Development order
 
 1. Adopt the reviewed shell, shared tokens and Light/Dark preference; preserve selection across navigation.

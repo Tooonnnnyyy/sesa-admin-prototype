@@ -1,0 +1,27 @@
+{
+    "name": "admin",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "next dev --hostname 127.0.0.1 --port 3100",
+        "build": "next build",
+        "start": "next start --hostname 127.0.0.1 --port 3100",
+        "check-types": "next typegen && tsc --noEmit",
+        "test": "node --experimental-strip-types --test src/lib/model.test.ts"
+    },
+    "dependencies": {
+        "@repo/ui": "workspace:*",
+        "lucide-react": "catalog:",
+        "next": "^16.4.5",
+        "react": "catalog:",
+        "react-dom": "catalog:"
+    },
+    "devDependencies": {
+        "@repo/typescript-config": "workspace:*",
+        "@types/node": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "typescript": "catalog:"
+    }
+}

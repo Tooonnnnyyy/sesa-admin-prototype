@@ -226,7 +226,10 @@
             "name": "Mobile · Overview"
         }
     ],
-    "themes": ["dark", "light"],
+    "themes": [
+        "dark",
+        "light"
+    ],
     "tokens": "tokens.json",
     "evidenceBoundary": {
         "verified": [
@@ -240,5 +243,10 @@
             "Member view/comment access from a separate account",
             "Production backend, authentication, RBAC and persistence"
         ]
+    },
+    "webPreview": {
+        "url": "https://sesa-admin-preview.vercel.app",
+        "storage": "browser-local synthetic data",
+        "status": "first-iteration review"
     }
 }

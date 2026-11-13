@@ -1,8 +1,9 @@
 # SESA admin prototype
 
-Private development workspace. Team UI review happens in Figma.
+Private development workspace. Review the functional web demo or the personal Figma file.
 
-- [Open interactive prototype](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2&starting-point-node-id=8%3A2&scaling=scale-down)
+- [Open shareable web preview](https://sesa-admin-preview.vercel.app)
+- [Open Figma click-through](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2&starting-point-node-id=8%3A2&scaling=scale-down)
 - [Open editable design](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2)
 - [Implementation plan](IMPLEMENTATION.md)
 - [Review guide](REVIEW.md)
@@ -13,7 +14,7 @@ Private development workspace. Team UI review happens in Figma.
 
 Overview; events list; English/French event editing; event preview; new event and validation; resources list/editor; team profile list/editor; success, failure, empty search and retirement states; mobile Overview and Events; Light and Dark modes.
 
-The prototype uses synthetic examples. It is a click-through with representative states, not an implemented database application. Search, dropdowns, text fields and save controls do not implement arbitrary text input or persistence.
+The web prototype in apps/admin supports arbitrary inputs, search, filters, sorting, paging, validation, preview and browser-local saves using synthetic examples. It has no backend login/database. Figma remains a representative click-through, so text inputs and search there are illustrative.
 
 ## Visual source
 
@@ -36,4 +37,8 @@ A private independent repository cannot directly serve as a fork-network PR head
 
 ## 中文
 
-私有仓库用于后续开发和反馈跟踪；成员通过个人 team 下的 Figma 链接审阅 UI。设计并未接入真实数据库。团队确认范围后，在最新组织主分支上准备干净 feature branch，再向 SESA 提 PR；私有说明和个人 workflow 不随 PR 提交。
+私有仓库用于后续开发和反馈跟踪；成员可通过 web preview 或个人 team 下的 Figma 链接审阅 UI；web demo 的修改仅保存在各自浏览器。设计并未接入真实数据库。团队确认范围后，在最新组织主分支上准备干净 feature branch，再向 SESA 提 PR；私有说明和个人 workflow 不随 PR 提交。
+
+## Preview updates
+
+Build `corepack pnpm --filter admin build`, copy only apps/admin/out to an isolated temporary folder, use a static Vercel config (`framework: null`, no build command), and deploy to the personal project `tony-7d93/sesa-admin-preview`. Never deploy the monorepo root or copy any .env files. The stable review URL stays the same.
