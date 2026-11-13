@@ -8,6 +8,7 @@ on:
 jobs:
   ping-website:
     name: Ping Website
+    if: github.repository == 'uOttawaSESA/sesa-website'
     runs-on: ubuntu-latest
 
     steps:

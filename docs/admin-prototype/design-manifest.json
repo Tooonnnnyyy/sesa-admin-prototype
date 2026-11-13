@@ -1,0 +1,244 @@
+{
+    "version": "0.1.0",
+    "status": "review",
+    "updated": "2026-11-13",
+    "repository": "Tooonnnnyyy/sesa-admin-prototype",
+    "visibility": "private",
+    "upstream": "uOttawaSESA/sesa-website",
+    "upstreamBase": "63f38dbb42a7eb2ba77b3ed24b70e9e4d2f8698d",
+    "figma": {
+        "fileKey": "kasjCG1BmPLoU2RkCcTFMB",
+        "designUrl": "https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB",
+        "prototypeUrl": "https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2&starting-point-node-id=8%3A2&scaling=scale-down",
+        "ownerPlan": "jbi092's team",
+        "memberViewAccess": "unverified"
+    },
+    "pages": [
+        {
+            "id": "0:1",
+            "name": "01 · Prototype"
+        },
+        {
+            "id": "3:2",
+            "name": "02 · Components"
+        },
+        {
+            "id": "3:3",
+            "name": "03 · Foundations"
+        },
+        {
+            "id": "3:4",
+            "name": "04 · Handoff"
+        }
+    ],
+    "screens": [
+        {
+            "id": "8:2",
+            "name": "01 / Overview · Desktop",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1000
+        },
+        {
+            "id": "11:48",
+            "name": "02 / Events · Desktop",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1000
+        },
+        {
+            "id": "12:86",
+            "name": "03 / Event editor · English",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1680
+        },
+        {
+            "id": "18:177",
+            "name": "00 / Overview · Light preview",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1000
+        },
+        {
+            "id": "21:216",
+            "name": "04 / Event editor · Français",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1680
+        },
+        {
+            "id": "22:296",
+            "name": "05 / Event preview",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1000
+        },
+        {
+            "id": "22:374",
+            "name": "06 / Save successful",
+            "type": "FRAME",
+            "width": 520,
+            "height": 360
+        },
+        {
+            "id": "23:342",
+            "name": "07 / Resources · Desktop",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1000
+        },
+        {
+            "id": "24:384",
+            "name": "08 / Resource editor",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1160
+        },
+        {
+            "id": "25:463",
+            "name": "09 / Team members · Desktop",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1000
+        },
+        {
+            "id": "26:505",
+            "name": "10 / Team member editor",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1440
+        },
+        {
+            "id": "27:581",
+            "name": "11 / New event",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1680
+        },
+        {
+            "id": "27:730",
+            "name": "12 / New event · Validation error",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1680
+        },
+        {
+            "id": "27:891",
+            "name": "13 / Events · Empty search",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1000
+        },
+        {
+            "id": "27:953",
+            "name": "14 / Save failed",
+            "type": "FRAME",
+            "width": 560,
+            "height": 360
+        },
+        {
+            "id": "27:962",
+            "name": "15 / Retire confirmation",
+            "type": "FRAME",
+            "width": 560,
+            "height": 360
+        },
+        {
+            "id": "30:787",
+            "name": "16 / New resource",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1160
+        },
+        {
+            "id": "30:917",
+            "name": "17 / New team member",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1440
+        },
+        {
+            "id": "30:1038",
+            "name": "Resource saved",
+            "type": "FRAME",
+            "width": 520,
+            "height": 336
+        },
+        {
+            "id": "30:1044",
+            "name": "Profile saved",
+            "type": "FRAME",
+            "width": 520,
+            "height": 336
+        },
+        {
+            "id": "34:947",
+            "name": "18 / Mobile · Overview",
+            "type": "FRAME",
+            "width": 390,
+            "height": 1116
+        },
+        {
+            "id": "38:952",
+            "name": "19 / Mobile · Events",
+            "type": "FRAME",
+            "width": 390,
+            "height": 1072
+        },
+        {
+            "id": "41:967",
+            "name": "20 / Event editor · Light preview",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1680
+        },
+        {
+            "id": "41:1036",
+            "name": "21 / Resources · Light preview",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1000
+        },
+        {
+            "id": "41:1127",
+            "name": "22 / Members · Light preview",
+            "type": "FRAME",
+            "width": 1440,
+            "height": 1000
+        }
+    ],
+    "flows": [
+        {
+            "nodeId": "8:2",
+            "name": "SESA admin · Start here"
+        },
+        {
+            "nodeId": "27:581",
+            "name": "Create event · Validation flow"
+        },
+        {
+            "nodeId": "27:953",
+            "name": "Save failure · Recovery"
+        },
+        {
+            "nodeId": "34:947",
+            "name": "Mobile · Overview"
+        }
+    ],
+    "themes": ["dark", "light"],
+    "tokens": "tokens.json",
+    "evidenceBoundary": {
+        "verified": [
+            "Figma node geometry and fonts read back",
+            "Light and Dark variable values resolved",
+            "Prototype reactions read back",
+            "Desktop and mobile screenshot inspection"
+        ],
+        "unverified": [
+            "Real prototype clicks in presentation mode",
+            "Member view/comment access from a separate account",
+            "Production backend, authentication, RBAC and persistence"
+        ]
+    }
+}

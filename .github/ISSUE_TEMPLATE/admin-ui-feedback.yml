@@ -1,0 +1,39 @@
+name: Admin UI feedback
+description: Actionable feedback on a SESA admin Figma screen
+title: "[Admin UI] "
+labels: []
+body:
+  - type: input
+    id: screen
+    attributes:
+      label: Figma screen URL
+    validations:
+      required: true
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Theme
+      options:
+        - Dark
+        - Light
+        - Both
+  - type: dropdown
+    id: viewport
+    attributes:
+      label: Viewport
+      options:
+        - Desktop
+        - Mobile
+        - Both
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Observation and expected behavior
+      description: Explain the problem and what should happen.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance check
+      description: How can a reviewer confirm the change is complete?

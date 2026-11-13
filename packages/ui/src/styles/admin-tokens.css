@@ -1,0 +1,64 @@
+/* Exported from SESA / Admin Figma variables. Source-backed brand + proposed admin semantics. */
+:root,
+[data-theme="dark"] {
+    --sesa-canvas: #1b1b1b;
+    --sesa-surface: #222025;
+    --sesa-raised: #2a2630;
+    --sesa-border: #4d4256;
+    --sesa-white: #ffffff;
+    --sesa-text: #f6f1fa;
+    --sesa-muted: #ab9db6;
+    --sesa-brand: #8824dc;
+    --sesa-magenta: #ac1fa0;
+    --sesa-purple: #381e4b;
+    --sesa-selected: #35233f;
+    --sesa-mint: #a9e5c4;
+    --sesa-amber: #f3ca88;
+    --sesa-danger: #ffb4b4;
+    --sesa-space-0: 0px;
+    --sesa-space-4: 4px;
+    --sesa-space-8: 8px;
+    --sesa-space-12: 12px;
+    --sesa-space-16: 16px;
+    --sesa-space-24: 24px;
+    --sesa-space-32: 32px;
+    --sesa-space-40: 40px;
+    --sesa-space-48: 48px;
+    --sesa-space-64: 64px;
+    --sesa-radius-0: 0px;
+    --sesa-radius-5: 5px;
+    --sesa-radius-8: 8px;
+    --sesa-theme-light-bg: #222025;
+    --sesa-theme-dark-bg: #35233f;
+}
+[data-theme="light"] {
+    --sesa-canvas: #f7f5f9;
+    --sesa-surface: #ffffff;
+    --sesa-raised: #f0edf4;
+    --sesa-border: #cfc5d9;
+    --sesa-white: #ffffff;
+    --sesa-text: #241c2e;
+    --sesa-muted: #6d5e7a;
+    --sesa-brand: #8824dc;
+    --sesa-magenta: #ac1fa0;
+    --sesa-purple: #eee2f9;
+    --sesa-selected: #e7d8f4;
+    --sesa-mint: #23643f;
+    --sesa-amber: #7b500b;
+    --sesa-danger: #ab2341;
+    --sesa-space-0: 0px;
+    --sesa-space-4: 4px;
+    --sesa-space-8: 8px;
+    --sesa-space-12: 12px;
+    --sesa-space-16: 16px;
+    --sesa-space-24: 24px;
+    --sesa-space-32: 32px;
+    --sesa-space-40: 40px;
+    --sesa-space-48: 48px;
+    --sesa-space-64: 64px;
+    --sesa-radius-0: 0px;
+    --sesa-radius-5: 5px;
+    --sesa-radius-8: 8px;
+    --sesa-theme-light-bg: #e7d8f4;
+    --sesa-theme-dark-bg: #ffffff;
+}

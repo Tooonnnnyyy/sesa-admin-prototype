@@ -1,0 +1,29 @@
+{
+    "checkedAt": "2026-11-13",
+    "method": "Figma Plugin API readback; structure only, not presentation click proof",
+    "frames": 25,
+    "texts": 1215,
+    "fonts": ["Raleway"],
+    "geometryIssues": [],
+    "variablesWithMissingModes": [],
+    "themeSwitchCount": 20,
+    "connectedNodes": 171,
+    "flowStarts": [
+        {
+            "nodeId": "8:2",
+            "name": "SESA admin · Start here"
+        },
+        {
+            "nodeId": "27:581",
+            "name": "Create event · Validation flow"
+        },
+        {
+            "nodeId": "27:953",
+            "name": "Save failure · Recovery"
+        },
+        {
+            "nodeId": "34:947",
+            "name": "Mobile · Overview"
+        }
+    ]
+}

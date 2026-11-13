@@ -1,0 +1,22 @@
+name: Admin design package
+on:
+  push:
+    branches: [review/admin-prototype]
+    paths:
+      - docs/admin-prototype/**
+      - apps/admin/**
+      - packages/ui/src/styles/admin-tokens.css
+      - scripts/check-admin-design.mjs
+      - .github/workflows/admin-design-check.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node scripts/check-admin-design.mjs
