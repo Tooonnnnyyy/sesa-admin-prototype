@@ -3,10 +3,10 @@
 Private development workspace. Review the functional web demo or the personal Figma file.
 
 - [UX flow chart (FigJam)](https://www.figma.com/board/SWY3BVxAiu1uhGOGXg9Tyv) · [UX flows in repo](FLOWS.md)
-- [v2 preview (2026-11-27)](https://sesa-admin-preview-cgp2y4zdh-tony-7d93.vercel.app) · [stable review URL](https://sesa-admin-preview.vercel.app) (still v1 until promoted)
-- [Open shareable web preview](https://sesa-admin-preview.vercel.app)
-- [Open Figma click-through](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2&starting-point-node-id=8%3A2&scaling=scale-down)
-- [Open editable design](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2)
+- [Open shareable web preview (v2, no login)](https://sesa-admin-preview.vercel.app)
+- [Figma v2 click-through](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=64-1135&starting-point-node-id=64%3A1135&scaling=scale-down) · [v2 editable page](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=63-1121)
+- [v1 Figma click-through](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2&starting-point-node-id=8%3A2&scaling=scale-down)
+- [v1 editable design](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2)
 - [Implementation plan](IMPLEMENTATION.md)
 - [Review guide](REVIEW.md)
 - [Verification boundary](VERIFICATION.md)

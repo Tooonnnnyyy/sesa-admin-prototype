@@ -11,6 +11,8 @@
 - Path breadcrumb + Back on every page, ⌘K palette, one-tap EN/FR and theme. Explanatory small text and "local demo" labels removed; 13px density.
 - Roles & permissions matrix + extra grants (`member_permissions`), Discord/GitHub integrations, audit log with Discord delivery state.
 - UX flows: [FLOWS.md](FLOWS.md) and FigJam board.
+- Figma page "05 · v2 Prototype": 7 editable screens built from new v2 components (Button, Status, Swatch, Nav item, Sidebar, Top bar) bound to SESA/Admin variables, with click-through links. Photos are placeholders (plugin API cannot load remote images).
+- Stable preview now serves v2 without Vercel login.
 
 ## 0.1.0 — 2026-11-13
 
