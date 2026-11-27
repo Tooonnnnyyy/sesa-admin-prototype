@@ -1,55 +1,128 @@
+/**
+ * [INPUT]: depends on node:test; model, permissions and seed from this folder.
+ * [OUTPUT]: unit tests for fixtures, validation, change-request diffs, statuses and permissions.
+ * [POS]: the regression net for apps/admin domain logic (run: pnpm --filter admin test).
+ * [PROTOCOL]: Update this header on change, then check CLAUDE.md
+ */
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-    blankRecord,
-    decodeStore,
-    encodeStore,
+    applyPayload,
+    decode,
+    diff,
+    encode,
     eventStatus,
-    filterRecords,
-    fixtures,
+    registrationsCsv,
     safeUrl,
-    validate,
+    validateEvent,
+    validateMember,
+    validateResource,
+    weeklyRegistrations,
 } from "./model.ts";
+import { can, writeMode } from "./permissions.ts";
+import { seed } from "./seed.ts";
 
-const data = fixtures(new Date("2026-11-13T12:00:00Z"));
-test("all synthetic fixtures satisfy schema requirements and round-trip", () => {
-    for (const r of data) assert.deepEqual(validate(r, data), {});
-    assert.deepEqual(decodeStore(encodeStore(data)).records, data);
+const NOW = new Date("2026-11-27T12:00:00Z");
+const data = seed(NOW);
+const member = (id: string) => {
+    const m = data.members.find(x => x.id === id);
+    assert.ok(m, id);
+    return m;
+};
+
+test("fixtures mirror the live roster and pass validation", () => {
+    assert.equal(data.members.length, 36);
+    assert.equal(data.teams.length, 7);
+    for (const e of data.events) assert.deepEqual(validateEvent(e), {}, e.id);
+    for (const r of data.resources) assert.deepEqual(validateResource(r), {}, r.id);
+    for (const m of data.members) assert.deepEqual(validateMember(m, data.members), {}, m.id);
+    assert.ok(
+        data.members.every(m => m.email === null),
+        "no personal emails in fixtures",
+    );
+    assert.deepEqual(decode(encode(data)), data);
 });
-test("event dates, both translations and unsafe links cannot be saved", () => {
-    const record = structuredClone(data[0]);
-    assert.ok(record);
-    record.fields.endTime = record.fields.startTime ?? "";
-    record.fields.titleFr = " ";
-    record.fields.detailsUrl = "javascript:alert(1)";
-    const errors = validate(record);
-    assert.ok(errors.endTime);
-    assert.ok(errors.titleFr);
-    assert.ok(errors.detailsUrl);
+
+test("decode refuses unknown data instead of overwriting it", () => {
+    assert.throws(() => decode(JSON.stringify({ version: 1, records: [] })));
+    assert.throws(() => decode("[]"));
+});
+
+test("event lifecycle follows go-live, end time and cancellation", () => {
+    const base = structuredClone(data.events.find(e => e.id === "resume-night-2026"));
+    assert.ok(base);
+    const now = NOW.getTime();
+    assert.equal(eventStatus(base, now), "scheduled");
+    assert.equal(eventStatus({ ...base, goLiveAt: null, announcedAt: null }, now), "ready");
+    assert.equal(eventStatus({ ...base, announcedAt: NOW.toISOString() }, now), "live");
+    assert.equal(eventStatus({ ...base, cancelledAt: NOW.toISOString() }, now), "cancelled");
+    assert.equal(eventStatus(data.events[0] ?? base, now), "completed");
+});
+
+test("validation blocks bad dates, missing French and unsafe links", () => {
+    const e = structuredClone(data.events[3]);
+    assert.ok(e);
+    e.endTime = e.startTime;
+    e.i18n.fr.title = " ";
+    e.detailsUrl = "javascript:alert(1)";
+    const errors = validateEvent(e);
+    assert.equal(errors.endTime, "afterStart");
+    assert.equal(errors["i18n.fr.title"], "required");
+    assert.equal(errors.detailsUrl, "url");
     assert.equal(safeUrl("//example.org", true), false);
     assert.equal(safeUrl("data:text/html,x"), false);
 });
-test("upcoming is derived from end time; search and tabs compose", () => {
-    const now = new Date("2026-11-13T12:00:00Z").getTime();
-    assert.equal(filterRecords(data, "events", "", "upcoming", "default", now).length, 3);
-    assert.equal(filterRecords(data, "events", "git", "past", "default", now).length, 1);
-    assert.equal(eventStatus(data[0]!, Date.parse(data[0]!.fields.endTime!) + 1), "Past");
+
+test("change-request payload holds only changed fields and applies back", () => {
+    const before = data.events[4];
+    assert.ok(before);
+    const after = structuredClone(before);
+    after.location = "CRX C140";
+    after.i18n.fr.title = "Soirée sociale";
+    const payload = diff(before as never, after as never);
+    assert.deepEqual(payload, { location: "CRX C140", i18n: { fr: { title: "Soirée sociale" } } });
+    const applied = applyPayload(before as never, payload) as typeof before;
+    assert.equal(applied.i18n.fr.title, "Soirée sociale");
+    assert.equal(applied.i18n.en.title, before.i18n.en.title);
 });
-test("public member retirement is reversible and not an authorization change", () => {
-    const records = structuredClone(data);
-    const member = records.find(r => r.kind === "members");
-    assert.ok(member);
-    member.retiredAt = new Date().toISOString();
-    assert.equal(filterRecords(records, "members", "", "active").length, 3);
-    assert.equal(filterRecords(records, "members", "", "retired").length, 1);
-    member.retiredAt = null;
-    assert.equal(filterRecords(records, "members", "", "active").length, 4);
-    const duplicate = blankRecord("members", "new");
-    duplicate.fields.email = member.fields.email?.toUpperCase() ?? "";
-    assert.ok(validate(duplicate, records).email);
+
+test("permissions: events team requests, communications approves", () => {
+    const g = data.grants;
+    assert.equal(writeMode(member("yanis-siani"), "event", "create", g), "request");
+    assert.equal(writeMode(member("sophia-hopkins"), "event", "create", g), "direct");
+    assert.equal(can(member("sophia-hopkins"), "event.approve", g), true);
+    assert.equal(can(member("zachary-velker"), "event.approve", g), false);
+    assert.equal(can(member("zachary-velker"), "event.announce", g), true, "granted in fixtures");
+    assert.equal(can(member("mehdi-semmar"), "event.updateLocation", g), true);
+    assert.equal(can(member("mehdi-semmar"), "event.update", g), false);
+    assert.equal(writeMode(member("thomas-li"), "resource", "create", g), "request");
+    assert.equal(
+        writeMode(member("kouakou-jedidiah-ange-emmanuel"), "resource", "create", g),
+        "direct",
+    );
+    assert.equal(can(member("rolf-addoumie"), "permission.grant", g), true);
+    assert.equal(writeMode(member("adam-thompson-sharpe"), "event", "create", g), "denied");
 });
-test("bad persisted data is rejected instead of silently replaced", () => {
-    assert.throws(() => decodeStore('{"version":9,"records":[]}'));
-    assert.throws(() => decodeStore('{"version":1,"records":[{}]}'));
-    assert.throws(() => decodeStore(encodeStore([data[0]!, data[0]!])));
+
+test("profile edits: self-edit is a request, leads approve only their own team", () => {
+    const g = data.grants;
+    const fatima = member("fatima-kanj");
+    const self = { kind: "member" as const, id: fatima.id, teamKey: fatima.teamKey };
+    assert.equal(writeMode(fatima, "member", "update", g, self), "request");
+    assert.equal(
+        writeMode(fatima, "member", "update", g, { ...self, id: "zachary-velker" }),
+        "denied",
+    );
+    assert.equal(can(member("sophia-hopkins"), "member.approve", g, self), true);
+    assert.equal(can(member("mehdi-semmar"), "member.approve", g, self), false);
+});
+
+test("registrations report: weekly counts and CSV escaping", () => {
+    const weeks = weeklyRegistrations(data.events, NOW.getTime());
+    assert.equal(weeks.length, 8);
+    assert.ok(weeks.reduce((s, w) => s + w.count, 0) > 0);
+    const e = structuredClone(data.events[3]);
+    assert.ok(e?.registrations[0]);
+    e.registrations[0].name = 'Lee, "Sam"';
+    assert.match(registrationsCsv(e), /"Lee, ""Sam"""/);
 });

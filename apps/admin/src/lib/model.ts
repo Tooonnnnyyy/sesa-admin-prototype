@@ -1,87 +1,50 @@
-export type Kind = "events" | "resources" | "members";
-export type DemoRecord = {
-    id: string;
-    kind: Kind;
-    fields: Record<string, string>;
-    retiredAt: string | null;
-};
-export type Store = { version: 1; records: DemoRecord[] };
-export const STORAGE_KEY = "sesa-admin-demo-v1";
-export const TEAM_KEYS = [
-    "codirectors",
-    "partnerships",
-    "logistics",
-    "communications",
-    "development",
-    "academics",
-    "advisors",
-] as const;
-export const LABELS: Record<Kind, string> = {
-    events: "Events",
-    resources: "Resources",
-    members: "Team members",
-};
-export const SINGULAR: Record<Kind, string> = {
-    events: "event",
-    resources: "resource",
-    members: "team member",
-};
-export const FIELD_KEYS: Record<Kind, string[]> = {
-    events: [
-        "startTime",
-        "endTime",
-        "type",
-        "location",
-        "titleEn",
-        "descriptionEn",
-        "imageAltEn",
-        "titleFr",
-        "descriptionFr",
-        "imageAltFr",
-        "imageUrl",
-        "detailsUrl",
-        "registrationUrl",
-    ],
-    resources: [
-        "title",
-        "source",
-        "tier",
-        "locale",
-        "accessibility",
-        "category",
-        "course",
-        "pricing",
-        "format",
-    ],
-    members: [
-        "name",
-        "teamKey",
-        "roleKey",
-        "imageUrl",
-        "email",
-        "linkedinUrl",
-        "githubUrl",
-        "portfolioUrl",
-    ],
-};
+/**
+ * [INPUT]: depends on entity types from ./types; option lists from ./options.
+ * [OUTPUT]: eventStatus, STATUS_TONE, validators, safeUrl, diff/applyPayload, blank* factories,
+ *           encode/decode, registrationsCsv, weeklyRegistrations, uid.
+ * [POS]: pure domain logic for apps/admin. No React, no storage, no DOM: model.test.ts covers it.
+ *        The store (store.tsx) calls these; views only read derived values.
+ * [PROTOCOL]: Update this header on change, then check CLAUDE.md
+ */
+import { EVENT_TYPES, RESOURCE_TIERS } from "./options.ts";
+import type { Data, Member, Resource, SesaEvent, Team } from "./types.ts";
 
-export function blankRecord(kind: Kind, id: string): DemoRecord {
-    const fields = Object.fromEntries(FIELD_KEYS[kind].map(key => [key, ""]));
-    if (kind === "events") fields.type = "Workshop";
-    if (kind === "resources")
-        Object.assign(fields, {
-            tier: "0",
-            locale: "en",
-            accessibility: "public",
-            category: "academic",
-            pricing: "free",
-            format: "article",
-        });
-    if (kind === "members") Object.assign(fields, { teamKey: "development", roleKey: "member" });
-    return { id, kind, fields, retiredAt: null };
+export const STORAGE_KEY = "sesa-admin-v2";
+export const PREFS_KEY = "sesa-admin-prefs";
+export const uid = () =>
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+// ── Status ──────────────────────────────────────────────────────────────────
+export type EventStatus = "cancelled" | "completed" | "live" | "scheduled" | "ready";
+export function eventStatus(e: SesaEvent, now = Date.now()): EventStatus {
+    if (e.cancelledAt) return "cancelled";
+    if (Date.parse(e.endTime) < now) return "completed";
+    if (e.announcedAt) return "live";
+    if (e.goLiveAt) return Date.parse(e.goLiveAt) > now ? "scheduled" : "live";
+    return "ready";
 }
+export type Tone = "neutral" | "info" | "good" | "warn" | "critical" | "muted";
+export const STATUS_TONE: Record<string, Tone> = {
+    pending: "warn",
+    approved: "good",
+    rejected: "critical",
+    withdrawn: "muted",
+    ready: "neutral",
+    scheduled: "info",
+    live: "good",
+    completed: "muted",
+    cancelled: "critical",
+    registered: "info",
+    waitlisted: "warn",
+    checkedIn: "good",
+};
 
-export function safeUrl(value: string, image = false): boolean {
+// ── Validation ──────────────────────────────────────────────────────────────
+export type Errors = Record<string, string>;
+export function safeUrl(value: string | null | undefined, image = false): boolean {
+    if (!value) return false;
     if (image && /^\/(?!\/)[^\s]*$/.test(value)) return true;
     try {
         return ["https:", "http:"].includes(new URL(value).protocol);
@@ -89,222 +52,221 @@ export function safeUrl(value: string, image = false): boolean {
         return false;
     }
 }
+const req = (errors: Errors, key: string, value: unknown) => {
+    if (typeof value !== "string" || !value.trim()) errors[key] = "required";
+};
 
-export function validate(record: DemoRecord, others: DemoRecord[] = []): Record<string, string> {
-    const f = record.fields;
-    const errors: Record<string, string> = {};
-    const required = (keys: string[]) => {
-        for (const key of keys) if (!f[key]?.trim()) errors[key] = "This field is required.";
-    };
-    const url = (key: string, image = false) => {
-        if (f[key]?.trim() && !safeUrl(f[key].trim(), image))
-            errors[key] = image
-                ? "Use an http(s) URL or a local /image path."
-                : "Use a complete http(s) URL.";
-    };
-    if (record.kind === "events") {
-        required(FIELD_KEYS.events.filter(k => k !== "registrationUrl"));
-        for (const key of ["startTime", "endTime"]) {
-            if (f[key] && !Number.isFinite(Date.parse(f[key])))
-                errors[key] = "Enter a valid date and time.";
-        }
-        if (f.startTime && f.endTime && Date.parse(f.endTime) <= Date.parse(f.startTime))
-            errors.endTime = "End time must be after start time.";
-        url("imageUrl", true);
-        url("detailsUrl");
-        url("registrationUrl");
-    } else if (record.kind === "resources") {
-        required(FIELD_KEYS.resources.filter(k => k !== "course"));
-        url("source");
-        if (!/^[0-6]$/.test(f.tier ?? "")) errors.tier = "Select a tier from S to F.";
-        const locales = (f.locale ?? "").split(",").filter(Boolean);
-        if (!locales.length || locales.some(l => !["en", "fr"].includes(l)))
-            errors.locale = "Select English, French, or both.";
-    } else {
-        required(["name", "teamKey", "roleKey", "imageUrl"]);
-        if (!TEAM_KEYS.includes(f.teamKey as (typeof TEAM_KEYS)[number]))
-            errors.teamKey = "Select a team.";
-        if (!["lead", "member"].includes(f.roleKey ?? "")) errors.roleKey = "Select a public role.";
-        url("imageUrl", true);
-        url("linkedinUrl");
-        url("githubUrl");
-        url("portfolioUrl");
-        if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()))
-            errors.email = "Enter a valid email address.";
-        const email = f.email?.trim().toLowerCase();
-        if (
-            email &&
-            others.some(
-                r =>
-                    r.kind === "members" &&
-                    r.id !== record.id &&
-                    r.fields.email?.trim().toLowerCase() === email,
-            )
-        )
-            errors.email = "Another demo profile uses this email.";
-    }
+export function validateEvent(e: SesaEvent): Errors {
+    const errors: Errors = {};
+    for (const key of ["startTime", "endTime", "location", "imageUrl", "detailsUrl"] as const)
+        req(errors, key, e[key]);
+    for (const l of ["en", "fr"] as const)
+        for (const f of ["title", "description", "imageAlt"] as const)
+            req(errors, `i18n.${l}.${f}`, e.i18n[l][f]);
+    if (!EVENT_TYPES.includes(e.type as (typeof EVENT_TYPES)[number])) errors.type = "invalid";
+    if (e.startTime && e.endTime && Date.parse(e.endTime) <= Date.parse(e.startTime))
+        errors.endTime = "afterStart";
+    if (e.imageUrl && !safeUrl(e.imageUrl, true)) errors.imageUrl = "url";
+    if (e.detailsUrl && !safeUrl(e.detailsUrl)) errors.detailsUrl = "url";
+    if (e.registrationUrl && !safeUrl(e.registrationUrl)) errors.registrationUrl = "url";
+    if (!Number.isInteger(e.capacity) || e.capacity < 0) errors.capacity = "invalid";
     return errors;
 }
 
-export function recordTitle(record: DemoRecord): string {
-    return (
-        record.fields.titleEn ||
-        record.fields.title ||
-        record.fields.name ||
-        `Untitled ${SINGULAR[record.kind]}`
-    );
+export function validateResource(r: Resource): Errors {
+    const errors: Errors = {};
+    for (const key of ["title", "source", "category", "pricing", "format"] as const)
+        req(errors, key, r[key]);
+    if (r.source && !safeUrl(r.source)) errors.source = "url";
+    if (!(r.tier >= 0 && r.tier < RESOURCE_TIERS.length)) errors.tier = "invalid";
+    if (!r.locale.length) errors.locale = "required";
+    return errors;
 }
 
-export function eventStatus(record: DemoRecord, now = Date.now()): "Upcoming" | "Past" {
-    return Date.parse(record.fields.endTime ?? "") >= now ? "Upcoming" : "Past";
+export function validateMember(m: Member, others: Member[]): Errors {
+    const errors: Errors = {};
+    for (const key of ["name", "teamKey", "title", "imageUrl"] as const) req(errors, key, m[key]);
+    if (m.imageUrl && !safeUrl(m.imageUrl, true)) errors.imageUrl = "url";
+    for (const key of ["linkedinUrl", "githubUrl", "portfolioUrl"] as const)
+        if (m[key] && !safeUrl(m[key])) errors[key] = "url";
+    if (m.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email)) errors.email = "email";
+    const email = m.email?.trim().toLowerCase();
+    if (email && others.some(o => o.id !== m.id && o.email?.toLowerCase() === email))
+        errors.email = "duplicate";
+    return errors;
 }
 
-export function filterRecords(
-    records: DemoRecord[],
-    kind: Kind,
-    query: string,
-    filter: string,
-    sort = "default",
-    now = Date.now(),
-): DemoRecord[] {
-    const terms = query.trim().toLowerCase();
-    const rows = records
-        .filter(
-            r => r.kind === kind && Object.values(r.fields).join(" ").toLowerCase().includes(terms),
-        )
-        .filter(r => {
-            if (filter === "all") return true;
-            if (kind === "events") return eventStatus(r, now).toLowerCase() === filter;
-            if (kind === "members") return filter === "retired" ? !!r.retiredAt : !r.retiredAt;
-            return r.fields.category === filter;
-        });
-    return rows.sort((a, b) =>
-        sort === "az"
-            ? recordTitle(a).localeCompare(recordTitle(b))
-            : sort === "za"
-              ? recordTitle(b).localeCompare(recordTitle(a))
-              : kind === "events"
-                ? Date.parse(a.fields.startTime ?? "") - Date.parse(b.fields.startTime ?? "")
-                : kind === "resources"
-                  ? Number(a.fields.tier) - Number(b.fields.tier)
-                  : recordTitle(a).localeCompare(recordTitle(b)),
-    );
+export function validateTeam(team: Team, others: Team[], isNew: boolean): Errors {
+    const errors: Errors = {};
+    req(errors, "name.en", team.name.en);
+    req(errors, "name.fr", team.name.fr);
+    if (isNew && !/^[a-z][a-z0-9-]{1,30}$/.test(team.key)) errors.key = "invalid";
+    if (isNew && others.some(o => o.key === team.key)) errors.key = "duplicate";
+    return errors;
 }
 
-// Only this adapter is persisted. Never store credentials or production profiles here.
-export function encodeStore(records: DemoRecord[]): string {
-    return JSON.stringify({ version: 1, records } satisfies Store);
-}
+// ── Change requests ─────────────────────────────────────────────────────────
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
 
-export function decodeStore(raw: string): Store {
-    const value: unknown = JSON.parse(raw);
-    if (
-        !value ||
-        typeof value !== "object" ||
-        !("version" in value) ||
-        value.version !== 1 ||
-        !("records" in value) ||
-        !Array.isArray(value.records) ||
-        value.records.length > 2000
-    )
-        throw new Error("Unsupported demo data. Existing browser data was preserved.");
-    const ids = new Set<string>();
-    for (const r of value.records) {
-        if (
-            !r ||
-            typeof r.id !== "string" ||
-            ids.has(r.id) ||
-            !["events", "resources", "members"].includes(r.kind) ||
-            !r.fields ||
-            typeof r.fields !== "object" ||
-            Array.isArray(r.fields) ||
-            Object.values(r.fields).some(v => typeof v !== "string") ||
-            !(
-                r.retiredAt === null ||
-                (typeof r.retiredAt === "string" && Number.isFinite(Date.parse(r.retiredAt)))
-            ) ||
-            Object.keys(validate(r)).length
-        )
-            throw new Error("Invalid demo data. Existing browser data was preserved.");
-        ids.add(r.id);
+/** Only changed fields; nested objects (i18n, channels) diff one level deeper. */
+export function diff(before: Obj, after: Obj): Obj {
+    const out: Obj = {};
+    for (const key of Object.keys(after)) {
+        if (["id", "createdAt", "updatedAt", "registrations"].includes(key)) continue;
+        const a = before[key];
+        const b = after[key];
+        if (isObj(a) && isObj(b)) {
+            const inner = diff(a, b);
+            if (Object.keys(inner).length) out[key] = inner;
+        } else if (JSON.stringify(a) !== JSON.stringify(b)) out[key] = b;
     }
-    return value as Store;
+    return out;
 }
 
-function localTime(date: Date): string {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}T${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+export function applyPayload<T extends Obj>(target: T, payload: Obj): T {
+    const out: Obj = { ...target };
+    for (const [key, value] of Object.entries(payload))
+        out[key] = isObj(value) && isObj(out[key]) ? applyPayload(out[key] as Obj, value) : value;
+    return out as T;
 }
 
-export function fixtures(now = new Date()): DemoRecord[] {
-    const titles = [
-        "Build Night",
-        "Industry Connect",
-        "End-of-term Social",
-        "Git Together",
-        "Portfolio Workshop",
+/** Flatten a payload to dotted paths for the review diff view. */
+export function flatten(value: Obj, prefix = ""): [string, unknown][] {
+    return Object.entries(value).flatMap(([k, v]) =>
+        isObj(v) ? flatten(v, `${prefix}${k}.`) : [[`${prefix}${k}`, v] as [string, unknown]],
+    );
+}
+export function pick(value: Obj, path: string): unknown {
+    return path.split(".").reduce<unknown>((acc, k) => (isObj(acc) ? acc[k] : undefined), value);
+}
+
+// ── Factories ───────────────────────────────────────────────────────────────
+const localIso = (d: Date) => d.toISOString();
+export function blankEvent(now = new Date()): SesaEvent {
+    const start = new Date(now);
+    start.setDate(start.getDate() + 14);
+    start.setHours(18, 0, 0, 0);
+    const end = new Date(start);
+    end.setHours(20);
+    const empty = { title: "", description: "", imageAlt: "" };
+    return {
+        id: uid(),
+        startTime: localIso(start),
+        endTime: localIso(end),
+        type: "workshop",
+        location: "",
+        imageUrl: "",
+        detailsUrl: "https://www.sesa-aegl.ca/en/events",
+        registrationUrl: null,
+        i18n: { en: { ...empty }, fr: { ...empty } },
+        capacity: 60,
+        goLiveAt: null,
+        announcedAt: null,
+        channels: { website: true, discord: true },
+        cancelledAt: null,
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+        registrations: [],
+    };
+}
+export function blankResource(now = new Date()): Resource {
+    return {
+        id: uid(),
+        title: "",
+        source: "",
+        tier: 1,
+        locale: ["en"],
+        accessibility: [],
+        category: "academic",
+        course: null,
+        pricing: "free",
+        format: "website",
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+    };
+}
+export function blankMember(teamKey: string, now = new Date()): Member {
+    return {
+        id: uid(),
+        name: "",
+        teamKey,
+        roleKey: "member",
+        title: "",
+        imageUrl: "/demo-member.svg",
+        discordId: null,
+        email: null,
+        linkedinUrl: null,
+        githubUrl: null,
+        portfolioUrl: null,
+        createdAt: now.toISOString(),
+        retiredAt: null,
+    };
+}
+
+// ── Persistence ─────────────────────────────────────────────────────────────
+export const encode = (data: Data) => JSON.stringify(data);
+export function decode(raw: string): Data {
+    const v: unknown = JSON.parse(raw);
+    if (
+        !isObj(v) ||
+        v.version !== 2 ||
+        !["teams", "members", "events", "resources", "changeRequests", "grants", "audit"].every(k =>
+            Array.isArray(v[k]),
+        ) ||
+        !isObj(v.integrations) ||
+        !isObj(v.layouts) ||
+        !isObj(v.logins)
+    )
+        throw new Error("Unsupported saved data");
+    return v as unknown as Data;
+}
+
+// ── Reports ─────────────────────────────────────────────────────────────────
+const csvCell = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
+export function registrationsCsv(e: SesaEvent): string {
+    const head = [
+        "name",
+        "email",
+        "program",
+        "status",
+        "registeredAt",
+        "cancelledAt",
+        "checkedInAt",
     ];
-    const fr = [
-        "Soirée de création",
-        "Rencontre avec l’industrie",
-        "Soirée de fin de session",
-        "Atelier Git",
-        "Atelier portfolio",
-    ];
-    const events = titles.map((title, i) => {
-        const record = blankRecord("events", `demo-event-${i}`);
-        const start = new Date(now);
-        start.setDate(start.getDate() + ([7, 12, 20, -5, -15][i] ?? 7));
-        start.setHours(18, 0, 0, 0);
-        const end = new Date(start);
-        end.setHours(20);
-        Object.assign(record.fields, {
-            titleEn: title,
-            titleFr: fr[i],
-            descriptionEn:
-                "Bring a project, meet other builders, and learn something new together. Open to all experience levels. Synthetic review content.",
-            descriptionFr:
-                "Apportez un projet, rencontrez d’autres étudiants et apprenez ensemble. Tous les niveaux sont les bienvenus. Contenu de démonstration.",
-            imageAltEn: "Abstract purple grid and SESA terminal mark",
-            imageAltFr: "Grille violette abstraite et symbole de terminal SESA",
-            startTime: localTime(start),
-            endTime: localTime(end),
-            type: ["Workshop", "Networking", "Social", "Workshop", "Workshop"][i],
-            location: i === 1 ? "SITE atrium" : "STEM 117",
-            imageUrl: "/demo-event.svg",
-            detailsUrl: "https://example.org/sesa-demo",
-            registrationUrl: "",
-        });
-        return record;
-    });
-    const resources = [
-        "Getting started with Git",
-        "Interview practice guide",
-        "Calculus study companion",
-        "Accessible web checklist",
-        "Student project starter",
-        "Co-op planning toolkit",
-    ].map((title, i) => {
-        const record = blankRecord("resources", `demo-resource-${i}`);
-        Object.assign(record.fields, {
-            title,
-            source: "https://example.org/learning",
-            tier: String(i % 3),
-            locale: i % 2 ? "en,fr" : "en",
-            category: i === 1 || i === 5 ? "career" : "academic",
-            course: i === 2 ? "MAT1320" : "",
-        });
-        return record;
-    });
-    const members = ["Alex Morgan", "Casey Lee", "Jordan Taylor", "Sam Rivera"].map((name, i) => {
-        const record = blankRecord("members", `demo-member-${i}`);
-        Object.assign(record.fields, {
-            name,
-            teamKey: ["development", "communications", "academics", "logistics"][i],
-            roleKey: i === 0 ? "lead" : "member",
-            imageUrl: "/demo-member.svg",
-            email: `demo${i}@example.org`,
-        });
-        return record;
-    });
-    return [...events, ...resources, ...members];
+    const rows = e.registrations.map(r =>
+        [
+            r.name,
+            r.email,
+            r.program,
+            r.status,
+            r.registeredAt,
+            r.cancelledAt ?? "",
+            r.checkedInAt ?? "",
+        ]
+            .map(csvCell)
+            .join(","),
+    );
+    return [head.join(","), ...rows].join("\n");
+}
+
+/** Registrations created per week, oldest first, across all events. */
+export function weeklyRegistrations(events: SesaEvent[], now = Date.now(), weeks = 8) {
+    const week = 7 * 86_400_000;
+    const start = now - weeks * week;
+    const buckets = Array.from({ length: weeks }, (_, i) => ({
+        start: new Date(start + i * week).toISOString(),
+        count: 0,
+        cancelled: 0,
+    }));
+    for (const e of events)
+        for (const r of e.registrations) {
+            const i = Math.floor((Date.parse(r.registeredAt) - start) / week);
+            const bucket = buckets[i];
+            if (bucket) {
+                bucket.count += 1;
+                if (r.status === "cancelled") bucket.cancelled += 1;
+            }
+        }
+    return buckets;
 }
