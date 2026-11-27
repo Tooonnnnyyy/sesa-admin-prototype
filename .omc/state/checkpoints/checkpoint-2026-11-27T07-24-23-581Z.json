@@ -1,0 +1,17 @@
+{
+  "created_at": "2026-11-27T07:24:23.563Z",
+  "session_id": "42e9e030-35bb-4f42-9d41-602bd409a512",
+  "trigger": "auto",
+  "active_modes": {},
+  "todo_summary": {
+    "pending": 0,
+    "in_progress": 0,
+    "completed": 0
+  },
+  "wisdom_exported": false,
+  "background_jobs": {
+    "active": [],
+    "recent": [],
+    "stats": null
+  }
+}
