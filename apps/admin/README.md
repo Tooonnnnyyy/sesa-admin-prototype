@@ -1,22 +1,15 @@
 # SESA admin review prototype
 
-Working mock-only Next.js app. Synthetic fixtures; edits persist in each browser's localStorage, never the public website.
+Static Next.js export with browser-local data. Seeded from the public site (team roster, photos, past events, resources); emails omitted.
 
 ```sh
 corepack pnpm install --ignore-scripts
-corepack pnpm --filter admin dev
+corepack pnpm --filter admin dev     # http://127.0.0.1:3100
+corepack pnpm --filter admin test
+corepack pnpm --filter admin check-types
+corepack pnpm --filter admin build   # static export to out/
 ```
 
-Local URL: http://127.0.0.1:3100
+Sign in with "Continue with Discord", then pick an account to try a role (Co-Director, Communications lead/coordinator, Events lead/coordinator, Academic lead/coordinator, Development lead, self-edit profile).
 
-- Events: EN/FR content, dates, links, validation, preview, create/edit, combined search/filter/sort.
-- Resources: source, category/course, tier, languages, access, pricing and format.
-- Members: public profile editing, email uniqueness, reversible retirement/restoration. Public role fields are not admin permissions.
-- Shared @repo/ui Button/Input/Textarea/Dialog; semantic tokens in both themes.
-- Light/Dark preference, dirty-state confirmation, browser-storage errors, responsive layout.
-- No authentication, backend mutations, uploads or shared saves. English admin chrome; bilingual event content.
-
-Build: `corepack pnpm --filter admin build` (static export to `out/`).
-Existing checks: `corepack pnpm --filter admin test`, `corepack pnpm --filter admin check-types`.
-
-[Personal Figma](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB) · [Handoff](../../docs/admin-prototype/README.md)
+Flows: [docs/admin-prototype/FLOWS.md](../../docs/admin-prototype/FLOWS.md) · Module map: [CLAUDE.md](CLAUDE.md)

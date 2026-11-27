@@ -2,6 +2,8 @@
 
 Private development workspace. Review the functional web demo or the personal Figma file.
 
+- [UX flow chart (FigJam)](https://www.figma.com/board/SWY3BVxAiu1uhGOGXg9Tyv) · [UX flows in repo](FLOWS.md)
+- [v2 preview (2026-11-27)](https://sesa-admin-preview-cgp2y4zdh-tony-7d93.vercel.app) · [stable review URL](https://sesa-admin-preview.vercel.app) (still v1 until promoted)
 - [Open shareable web preview](https://sesa-admin-preview.vercel.app)
 - [Open Figma click-through](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2&starting-point-node-id=8%3A2&scaling=scale-down)
 - [Open editable design](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2)
@@ -10,7 +12,11 @@ Private development workspace. Review the functional web demo or the personal Fi
 - [Verification boundary](VERIFICATION.md)
 - [Design manifest](design-manifest.json)
 
-## Current scope
+## Current scope (v2)
+
+Sign in → role dashboard → Events (Upcoming/Past/Cancelled; record tabs Details/Registrations/Schedule/Activity) → Event permission (approve/reject/comment) → Resources (color-coded categories) → Team (editable teams, members, photos) → Settings (roles matrix, grants, Discord/GitHub, audit log, data). See [FLOWS.md](FLOWS.md). Data model follows upstream main (`change_requests`, `member_permissions`, `audit_log`, `can(actor, action)`); open schema decisions are listed in FLOWS.md §6.
+
+### v1 scope (2026-11-13)
 
 Overview; events list; English/French event editing; event preview; new event and validation; resources list/editor; team profile list/editor; success, failure, empty search and retirement states; mobile Overview and Events; Light and Dark modes.
 
