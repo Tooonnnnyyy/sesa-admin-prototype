@@ -1,17 +1,33 @@
 # SESA admin prototype
 
-Private development workspace. Review the functional web demo or the personal Figma file.
+Design and working prototype for the SESA admin panel. Frontend and design only: the backend (auth, permission engine, uploads, Discord bot) is tracked in uOttawaSESA/sesa-website issues #431, #434, #435 and #436.
 
-- Review flow #437 (Figma): [editable page](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=69-1121) · [member click-through](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=69-1183&starting-point-node-id=69%3A1183&scaling=scale-down) · [approver click-through](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=70-1421&starting-point-node-id=70%3A1421&scaling=scale-down)
-- [UX flow chart (FigJam)](https://www.figma.com/board/SWY3BVxAiu1uhGOGXg9Tyv) · [UX flows in repo](FLOWS.md)
-- [Open shareable web preview (v2, no login)](https://sesa-admin-preview.vercel.app)
-- [Figma v2 click-through](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=64-1135&starting-point-node-id=64%3A1135&scaling=scale-down) · [v2 editable page](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=63-1121)
-- [v1 Figma click-through](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2&starting-point-node-id=8%3A2&scaling=scale-down)
-- [v1 editable design](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2)
-- [Implementation plan](IMPLEMENTATION.md)
-- [Review guide](REVIEW.md)
-- [Verification boundary](VERIFICATION.md)
-- [Design manifest](design-manifest.json)
+## Start here
+
+| What | Link |
+|---|---|
+| Live web prototype (always the latest build) | https://sesa-admin-preview.vercel.app |
+| Figma · full click-through (sign in → every feature) | [open](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=64-1135&starting-point-node-id=64%3A1135&scaling=scale-down) |
+| Figma · review flow #437, member side | [open](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=69-1183&starting-point-node-id=69%3A1183&scaling=scale-down) |
+| Figma · review flow #437, approver side | [open](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=70-1421&starting-point-node-id=70%3A1421&scaling=scale-down) |
+| Figma · Development dashboard | [open](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=74-1774&starting-point-node-id=74%3A1774&scaling=scale-down) |
+| Figma · editable file (all screens and components) | [open](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=63-1121) |
+| UX flow chart (FigJam) | https://www.figma.com/board/SWY3BVxAiu1uhGOGXg9Tyv |
+| Flows, rules and open schema decisions | [FLOWS.md](FLOWS.md) |
+| Change log | [CHANGELOG.md](CHANGELOG.md) |
+
+**Try it:** open the live prototype, choose *Continue with Discord*, then pick an account.
+Yanis Siani (Events) shows the member side of #437: Draft, Pending, Approved and Rejected requests.
+Sophia Hopkins (Communications lead) shows the review queue, including her own read-only request.
+Mehdi Semmar and Rayen Ben Tamarzizt show the Development and Co-Director views.
+Demo data lives in your browser; a new release resets it on refresh.
+
+**Review flow (#437):** implemented exactly as the issue's flow chart. See [FLOWS.md §2b](FLOWS.md).
+
+## More
+
+- [v1 Figma click-through](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2&starting-point-node-id=8%3A2&scaling=scale-down) · [v1 editable design](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2)
+- [Implementation plan](IMPLEMENTATION.md) · [Review guide](REVIEW.md) · [Verification boundary](VERIFICATION.md) · [Design manifest](design-manifest.json)
 
 ## Current scope (v2)
 

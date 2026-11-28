@@ -61,7 +61,7 @@ flowchart LR
 ## 2b. Review flow (issue #437, implemented)
 
 Source: [uOttawaSESA/sesa-website#437](https://github.com/uOttawaSESA/sesa-website/issues/437).
-Figma: [page 06 · Review flow](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=69-1121) with click-throughs for the [member](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=69-1183&starting-point-node-id=69%3A1183&scaling=scale-down) and [approver](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=70-1421&starting-point-node-id=70%3A1421&scaling=scale-down) paths.
+Figma: review flow on page 05 ([editable](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=63-1121)) with click-throughs for the [member](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=69-1183&starting-point-node-id=69%3A1183&scaling=scale-down) and [approver](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=70-1421&starting-point-node-id=70%3A1421&scaling=scale-down) paths.
 Every change request (events, resources, profiles) follows this flow. Modals open over the list
 from the URL (`/permission/:id`, `/permission/:id/edit`, `/permission/new?type=`).
 

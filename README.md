@@ -1,6 +1,6 @@
 # uOttawa Software Engineering Students' Association (SESA)
 
-> Tony's private admin prototype workspace. [Design and development entry](docs/admin-prototype/README.md) · [Figma review prototype](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2&starting-point-node-id=8%3A2&scaling=scale-down). Working admin prototype in `apps/admin` ([UX flows](docs/admin-prototype/FLOWS.md)).
+> **SESA admin prototype:** [start here](docs/admin-prototype/README.md) · [live prototype](https://sesa-admin-preview.vercel.app) · [Figma click-through](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=64-1135&starting-point-node-id=64%3A1135&scaling=scale-down) · [review flow #437](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=70-1421&starting-point-node-id=70%3A1421&scaling=scale-down). Code in `apps/admin`.
 
 This is the repository for the main SESA website.
 
