@@ -3,7 +3,8 @@
  * [INPUT]: depends on useStore; useNav; ui kit; model (blankMember, validateMember, validateTeam, diff);
  *          TEAM_SLOT/slotFor; errorText from ./EventForm.
  * [OUTPUT]: TeamsOverview (team cards with counts + photo stacks), TeamPage (members of one team,
- *           Active / Retired tabs, team editor) and MemberForm (add / edit / retire / self-edit request).
+ *           Active / Retired tabs, team editor), MemberForm (add / edit / retire / self-edit request,
+ *           Save draft) and MemberFields (shared with the request Edit modal).
  * [POS]: the Team section. Teams are editable here; built-in team keys mirror the upstream
  *        team_key_enum, so a custom team needs a migration before it can ship (see FLOWS.md).
  * [PROTOCOL]: Update this header on change, then check CLAUDE.md
@@ -345,20 +346,15 @@ export function MemberForm({ member, teamKey }: { member?: Member; teamKey?: str
         data.changeRequests.some(c => c.entityId === original.id && c.status === "pending");
     useEffect(() => setDirty(dirty), [dirty, setDirty]);
     useEffect(() => () => setDirty(false), [setDirty]);
-    const set = <K extends keyof Member>(k: K, v: Member[K]) => setDraft(d => ({ ...d, [k]: v }));
-    const err = (k: string) => errorText(t, errors[k]);
-    const url = (k: "linkedinUrl" | "githubUrl" | "portfolioUrl", name: string) => (
-        <Field label={`${name} · ${t("optional")}`} error={err(k)}>
-            {id => (
-                <TextInput
-                    id={id}
-                    type="url"
-                    value={draft[k] ?? ""}
-                    onChange={v => set(k, v || null)}
-                />
-            )}
-        </Field>
-    );
+    const submit = (asDraft: boolean) => {
+        const next = asDraft ? {} : validateMember(draft, data.members);
+        setErrors(next);
+        if (Object.keys(next).length) return;
+        const result = save("member", draft, isNew, draft.name, { draft: asDraft });
+        setDirty(false);
+        toast(asDraft ? t("draftSaved") : result === "request" ? t("requestSent") : t("applied"));
+        go(result === "request" ? "/permission?tab=mine" : `/team/${draft.teamKey}`);
+    };
     return (
         <div className="page">
             <div className="record-head">
@@ -380,109 +376,29 @@ export function MemberForm({ member, teamKey }: { member?: Member; teamKey?: str
                 noValidate
                 onSubmit={e => {
                     e.preventDefault();
-                    const next = validateMember(draft, data.members);
-                    setErrors(next);
-                    if (Object.keys(next).length) return;
-                    const result = save("member", draft, isNew, draft.name);
-                    setDirty(false);
-                    toast(result === "request" ? t("requestSent") : t("applied"));
-                    go(
-                        result === "request"
-                            ? "/permission?tab=member&state=pending"
-                            : `/team/${draft.teamKey}`,
-                    );
+                    submit(false);
                 }}
             >
                 <fieldset disabled={readOnly} className="form-grid">
-                    <Panel title={t("details")}>
-                        <div className="fields">
-                            <Field label={t("name")} error={err("name")}>
-                                {id => (
-                                    <TextInput
-                                        id={id}
-                                        value={draft.name}
-                                        onChange={v => set("name", v)}
-                                    />
-                                )}
-                            </Field>
-                            <Field label={t("publicTitle")} error={err("title")}>
-                                {id => (
-                                    <TextInput
-                                        id={id}
-                                        value={draft.title}
-                                        placeholder="Events Coordinator"
-                                        onChange={v => set("title", v)}
-                                    />
-                                )}
-                            </Field>
-                            <Field label={t("team")}>
-                                {id => (
-                                    <Select
-                                        id={id}
-                                        value={draft.teamKey}
-                                        disabled={m === "request"}
-                                        onChange={v => set("teamKey", v)}
-                                        options={data.teams.map(x => [x.key, x.name[prefs.locale]])}
-                                    />
-                                )}
-                            </Field>
-                            <Field label={t("role")}>
-                                {id => (
-                                    <Select
-                                        id={id}
-                                        value={draft.roleKey}
-                                        disabled={m === "request"}
-                                        onChange={v => set("roleKey", v as Member["roleKey"])}
-                                        options={[
-                                            ["lead", t("lead")],
-                                            ["member", t("member")],
-                                        ]}
-                                    />
-                                )}
-                            </Field>
-                            <Field label={t("photo")} error={err("imageUrl")} wide>
-                                {id => (
-                                    <TextInput
-                                        id={id}
-                                        type="url"
-                                        value={draft.imageUrl}
-                                        onChange={v => set("imageUrl", v)}
-                                    />
-                                )}
-                            </Field>
-                        </div>
-                    </Panel>
-                    <Panel title={t("links")}>
-                        <div className="fields one">
-                            {url("linkedinUrl", "LinkedIn")}
-                            {url("githubUrl", "GitHub")}
-                            {url("portfolioUrl", "Portfolio")}
-                            <Field label={`${t("email")} · ${t("optional")}`} error={err("email")}>
-                                {id => (
-                                    <TextInput
-                                        id={id}
-                                        type="email"
-                                        value={draft.email ?? ""}
-                                        onChange={v => set("email", v || null)}
-                                    />
-                                )}
-                            </Field>
-                            <Field label={`Discord ID · ${t("optional")}`}>
-                                {id => (
-                                    <TextInput
-                                        id={id}
-                                        value={draft.discordId ?? ""}
-                                        onChange={v => set("discordId", v || null)}
-                                    />
-                                )}
-                            </Field>
-                        </div>
-                    </Panel>
+                    <MemberFields
+                        draft={draft}
+                        setDraft={setDraft}
+                        errors={errors}
+                        lockRole={m === "request"}
+                    />
                 </fieldset>
                 {!readOnly && (
                     <div className="savebar">
                         <span className={dirty ? "dirty" : ""}>{dirty ? t("unsaved") : ""}</span>
                         <Btn onClick={() => go(`/team/${original.teamKey}`)}>{t("cancel")}</Btn>
+                        {m === "request" && (
+                            <Btn
+                                disabled={(!dirty && !isNew) || pending}
+                                onClick={() => submit(true)}
+                            >
+                                {t("saveDraft")}
+                            </Btn>
+                        )}
                         <Btn
                             type="submit"
                             variant="primary"
@@ -494,5 +410,118 @@ export function MemberForm({ member, teamKey }: { member?: Member; teamKey?: str
                 )}
             </form>
         </div>
+    );
+}
+
+/** Member profile fields shared by the member page and the request Edit modal (issue #437). */
+export function MemberFields({
+    draft,
+    setDraft,
+    errors,
+    lockRole,
+}: {
+    draft: Member;
+    setDraft: React.Dispatch<React.SetStateAction<Member>>;
+    errors: Errors;
+    lockRole: boolean;
+}) {
+    const { t, data, prefs } = useStore();
+    const set = <K extends keyof Member>(k: K, v: Member[K]) => setDraft(d => ({ ...d, [k]: v }));
+    const err = (k: string) => errorText(t, errors[k]);
+    const url = (k: "linkedinUrl" | "githubUrl" | "portfolioUrl", name: string) => (
+        <Field label={`${name} · ${t("optional")}`} error={err(k)}>
+            {id => (
+                <TextInput
+                    id={id}
+                    type="url"
+                    value={draft[k] ?? ""}
+                    onChange={v => set(k, v || null)}
+                />
+            )}
+        </Field>
+    );
+    return (
+        <>
+            <Panel title={t("details")}>
+                <div className="fields">
+                    <Field label={t("name")} error={err("name")}>
+                        {id => (
+                            <TextInput id={id} value={draft.name} onChange={v => set("name", v)} />
+                        )}
+                    </Field>
+                    <Field label={t("publicTitle")} error={err("title")}>
+                        {id => (
+                            <TextInput
+                                id={id}
+                                value={draft.title}
+                                placeholder="Events Coordinator"
+                                onChange={v => set("title", v)}
+                            />
+                        )}
+                    </Field>
+                    <Field label={t("team")}>
+                        {id => (
+                            <Select
+                                id={id}
+                                value={draft.teamKey}
+                                disabled={lockRole}
+                                onChange={v => set("teamKey", v)}
+                                options={data.teams.map(x => [x.key, x.name[prefs.locale]])}
+                            />
+                        )}
+                    </Field>
+                    <Field label={t("role")}>
+                        {id => (
+                            <Select
+                                id={id}
+                                value={draft.roleKey}
+                                disabled={lockRole}
+                                onChange={v => set("roleKey", v as Member["roleKey"])}
+                                options={[
+                                    ["lead", t("lead")],
+                                    ["member", t("member")],
+                                ]}
+                            />
+                        )}
+                    </Field>
+                    <Field label={t("photo")} error={err("imageUrl")} wide>
+                        {id => (
+                            <TextInput
+                                id={id}
+                                type="url"
+                                value={draft.imageUrl}
+                                onChange={v => set("imageUrl", v)}
+                            />
+                        )}
+                    </Field>
+                </div>
+            </Panel>
+            <Panel title={t("links")}>
+                <div className="fields one">
+                    {url("linkedinUrl", "LinkedIn")}
+                    {url("githubUrl", "GitHub")}
+                    {url("portfolioUrl", "Portfolio")}
+                    <Field label={`${t("email")} · ${t("optional")}`} error={err("email")}>
+                        {id => (
+                            <TextInput
+                                id={id}
+                                type="email"
+                                value={draft.email ?? ""}
+                                onChange={v => set("email", v || null)}
+                            />
+                        )}
+                    </Field>
+                    <Field label={`Discord ID · ${t("optional")}`}>
+                        {id => (
+                            <TextInput
+                                id={id}
+                                value={draft.discordId ?? ""}
+                                onChange={v => set("discordId", v || null)}
+                            />
+                        )}
+                    </Field>
+                </div>
+            </Panel>
+        </>
     );
 }

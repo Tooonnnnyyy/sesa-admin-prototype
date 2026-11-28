@@ -86,7 +86,8 @@ export type Resource = {
 };
 
 export type EntityType = "member" | "event" | "resource";
-export type ChangeRequestStatus = "pending" | "approved" | "rejected" | "withdrawn";
+/** Issue #437: Draft → Pending → Approved | Rejected. Withdraw returns a request to Draft. */
+export type ChangeRequestStatus = "draft" | "pending" | "approved" | "rejected";
 export type Comment = { id: string; authorId: string; at: string; text: string };
 
 export type ChangeRequest = {
@@ -97,6 +98,9 @@ export type ChangeRequest = {
     entityId: string | null;
     /** Full entity for a create; changed fields only for an update. */
     payload: Record<string, unknown>;
+    /** Update only: the record's values for the payload fields at submit time. Approve
+     *  refuses (Conflict, stays Pending) when the live record no longer matches. */
+    base: Record<string, unknown> | null;
     status: ChangeRequestStatus;
     requesterId: string;
     reviewerId: string | null;

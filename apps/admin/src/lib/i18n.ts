@@ -56,7 +56,7 @@ const D = {
     pending: ["Pending", "En attente"],
     approved: ["Approved", "Approuvé"],
     rejected: ["Rejected", "Refusé"],
-    withdrawn: ["Withdrawn", "Retiré"],
+    draft: ["Draft", "Brouillon"],
     ready: ["Ready", "Prêt"],
     scheduled: ["Scheduled", "Planifié"],
     live: ["Live", "En ligne"],
@@ -106,7 +106,36 @@ const D = {
     cancelledAt: ["Cancelled", "Annulé le"],
     checkIn: ["Check in", "Présence"],
     fill: ["{a} / {b} seats", "{a} / {b} places"],
-    submitRequest: ["Submit request", "Soumettre"],
+    submitRequest: ["Submit for review", "Soumettre pour examen"],
+    saveDraft: ["Save draft", "Enregistrer le brouillon"],
+    draftSaved: ["Draft saved", "Brouillon enregistré"],
+    newRequest: ["New request", "Nouvelle demande"],
+    history: ["History", "Historique"],
+    editRequest: ["Edit request", "Modifier la demande"],
+    reviewRequest: ["Review request", "Examiner la demande"],
+    needsCodirector: [
+        "Your own request. A co-director decides it.",
+        "Votre demande. Une codirection la traite.",
+    ],
+    conflictBanner: [
+        "The record changed after this request was sent.",
+        "La fiche a changé depuis l’envoi.",
+    ],
+    conflictToast: ["Conflict · stays pending", "Conflit · reste en attente"],
+    liveToast: ["Approved · live", "Approuvé · en ligne"],
+    syncFailed: ["Approved · Discord sync failed", "Approuvé · échec Discord"],
+    synced: ["Synced to Discord", "Synchronisé avec Discord"],
+    retry: ["Retry", "Réessayer"],
+    syncDiscord: ["Sync to Discord", "Synchroniser avec Discord"],
+    noteToRequester: ["Note to requester", "Note au demandeur"],
+    reviewerNote: ["Reviewer’s note", "Note de l’examinateur"],
+    rejectTitle: ["Reject this request?", "Refuser cette demande ?"],
+    approveTitle: ["Approve this request?", "Approuver cette demande ?"],
+    discardTitle: ["Discard changes?", "Abandonner les modifications ?"],
+    discardBtn: ["Discard", "Abandonner"],
+    nothingToSubmit: ["No changes to submit", "Aucune modification"],
+    noRequests: ["No requests", "Aucune demande"],
+    backToDraft: ["Moved back to Draft", "Revenu en brouillon"],
     publish: ["Publish", "Publier"],
     saveChanges: ["Save changes", "Enregistrer"],
     requestSent: ["Request sent to reviewers", "Demande envoyée"],
@@ -280,7 +309,7 @@ export function relative(iso: string | null, l: Locale, now = Date.now()): strin
     const diff = (Date.parse(iso) - now) / 1000;
     const rtf = new Intl.RelativeTimeFormat(tag(l), { numeric: "auto" });
     const abs = Math.abs(diff);
-    if (abs < 60) return rtf.format(Math.round(diff), "second");
+    if (abs < 60) return rtf.format(0, "second"); // "now": the 5 s clock may lag a fresh write
     if (abs < 3600) return rtf.format(Math.round(diff / 60), "minute");
     if (abs < 86400) return rtf.format(Math.round(diff / 3600), "hour");
     return rtf.format(Math.round(diff / 86400), "day");

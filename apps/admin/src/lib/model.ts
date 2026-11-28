@@ -1,6 +1,7 @@
 /**
  * [INPUT]: depends on entity types from ./types; option lists from ./options.
- * [OUTPUT]: eventStatus, STATUS_TONE, validators, safeUrl, diff/applyPayload, blank* factories,
+ * [OUTPUT]: eventStatus, STATUS_TONE, validators, safeUrl, diff/applyPayload/project/hasConflict,
+ *           blank* factories,
  *           encode/decode, registrationsCsv, weeklyRegistrations, uid.
  * [POS]: pure domain logic for apps/admin. No React, no storage, no DOM: model.test.ts covers it.
  *        The store (store.tsx) calls these; views only read derived values.
@@ -27,10 +28,11 @@ export function eventStatus(e: SesaEvent, now = Date.now()): EventStatus {
 }
 export type Tone = "neutral" | "info" | "good" | "warn" | "critical" | "muted";
 export const STATUS_TONE: Record<string, Tone> = {
+    draft: "neutral",
     pending: "warn",
     approved: "good",
     rejected: "critical",
-    withdrawn: "muted",
+    disconnected: "muted",
     ready: "neutral",
     scheduled: "info",
     live: "good",
@@ -137,6 +139,26 @@ export function flatten(value: Obj, prefix = ""): [string, unknown][] {
         isObj(v) ? flatten(v, `${prefix}${k}.`) : [[`${prefix}${k}`, v] as [string, unknown]],
     );
 }
+/** The target's values for exactly the keys present in `shape` (nested). */
+export function project(target: Obj, shape: Obj): Obj {
+    const out: Obj = {};
+    for (const [key, value] of Object.entries(shape))
+        out[key] =
+            isObj(value) && isObj(target[key]) ? project(target[key] as Obj, value) : target[key];
+    return out;
+}
+
+/** Update requests conflict when the live record moved away from the submitted base. */
+export function hasConflict(
+    cr: { operation: "create" | "update"; base: Obj | null },
+    target: Obj | undefined,
+): boolean {
+    if (cr.operation === "create") return false;
+    if (!target) return true;
+    if (!cr.base) return false;
+    return Object.keys(diff(cr.base, project(target, cr.base))).length > 0;
+}
+
 export function pick(value: Obj, path: string): unknown {
     return path.split(".").reduce<unknown>((acc, k) => (isObj(acc) ? acc[k] : undefined), value);
 }
@@ -219,6 +241,11 @@ export function decode(raw: string): Data {
         !isObj(v.logins)
     )
         throw new Error("Unsupported saved data");
+    // Saves from before issue #437: "withdrawn" became "draft"; requests gained `base`.
+    for (const cr of v.changeRequests as Obj[]) {
+        if (cr.status === "withdrawn") cr.status = "draft";
+        if (!("base" in cr)) cr.base = null;
+    }
     return v as unknown as Data;
 }
 

@@ -261,7 +261,7 @@ function Integrations() {
                 <fieldset disabled={!editable || !d.connected} className="fields one">
                     <div className="meta-row">
                         <Status
-                            value={d.connected ? "approved" : "withdrawn"}
+                            value={d.connected ? "approved" : "disconnected"}
                             label={d.connected ? t("connected") : t("disconnected")}
                         />
                         <span>{d.server}</span>

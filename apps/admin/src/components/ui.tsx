@@ -2,7 +2,7 @@
 /**
  * [INPUT]: depends on @repo/ui Dialog primitives; lucide-react icons; STATUS_TONE from @/lib/model.
  * [OUTPUT]: Btn, Badge, Status, Tabs, Field/TextInput/Select/Area/Check, Avatar, Panel, Empty,
- *           Confirm, Swatch, Toast.
+ *           Confirm, Swatch, Toast (tone + optional action button; ToastOpts/ToastState).
  * [POS]: the admin component kit. Views compose only these pieces so density, focus rings and
  *        tones stay identical everywhere (pattern borrowed from Astryx: one convention per part).
  * [PROTOCOL]: Update this header on change, then check CLAUDE.md
@@ -304,12 +304,32 @@ export function Confirm({
     );
 }
 
-export function Toast({ message, onClose }: { message: string; onClose: () => void }) {
-    if (!message) return null;
+export type ToastOpts = {
+    tone?: "good" | "warn" | "critical";
+    action?: { label: string; run: () => void };
+};
+export type ToastState = ({ message: string } & ToastOpts) | null;
+export function Toast({ state, onClose }: { state: ToastState; onClose: () => void }) {
+    if (!state) return null;
+    const tone = state.tone ?? "good";
+    const Icon = tone === "good" ? Check : tone === "warn" ? AlertTriangle : CircleX;
     return (
-        <output className="toast">
-            <Check size={14} />
-            <span>{message}</span>
+        <output className={`toast ${tone}`}>
+            <Icon size={14} />
+            <span>{state.message}</span>
+            {state.action && (
+                <button
+                    type="button"
+                    className="toast-action"
+                    onClick={() => {
+                        const run = state.action?.run;
+                        onClose();
+                        run?.();
+                    }}
+                >
+                    {state.action.label}
+                </button>
+            )}
             <button type="button" aria-label="Dismiss" onClick={onClose}>
                 ×
             </button>

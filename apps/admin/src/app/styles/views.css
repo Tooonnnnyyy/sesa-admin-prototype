@@ -820,3 +820,52 @@
 .tr .tier {
     justify-self: start;
 }
+
+/* permission rows: open button + inline row action (Withdraw / Edit) */
+.req-card {
+    padding: 0 10px 0 0;
+}
+.req-card:hover {
+    background: none;
+}
+.req-open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 9px 14px;
+    text-align: left;
+}
+.req-open:hover {
+    background: var(--hover);
+}
+.requester {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-sm);
+}
+.requester span {
+    display: grid;
+}
+.requester small {
+    color: var(--sesa-muted);
+    font-size: var(--fs-xs);
+}
+.diff thead th {
+    border-top: 0;
+    font-family: inherit;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.diff .changed {
+    background: color-mix(in srgb, var(--tone-good) 12%, transparent);
+}
+.diff .old.moved {
+    background: color-mix(in srgb, var(--tone-warn) 14%, transparent);
+    text-decoration: none;
+}
+.admin-dialog .banner {
+    margin-bottom: 0;
+}

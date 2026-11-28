@@ -221,7 +221,7 @@ export function crTitle(cr: ChangeRequest, data: Data): string {
         const m = data.members.find(x => x.id === cr.entityId);
         if (m) return m.name;
     }
-    return p.name ?? cr.id;
+    return p.name || "—";
 }
 
 function RequestList({ rows }: { rows: ChangeRequest[] }) {
@@ -568,7 +568,7 @@ function DiscordBot() {
         <div className="discord-w">
             <div className="discord-status">
                 <Status
-                    value={d.connected ? "approved" : "withdrawn"}
+                    value={d.connected ? "approved" : "disconnected"}
                     label={d.connected ? t("connected") : t("disconnected")}
                 />
                 <span>{d.server}</span>

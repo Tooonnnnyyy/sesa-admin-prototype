@@ -4,6 +4,7 @@
  * [OUTPUT]: Admin (root client component rendered by app/page.tsx).
  * [POS]: router + composition root of apps/admin. Maps hash paths to views, builds the breadcrumb
  *        path, and owns the unsaved-changes guard, confirm dialog and toast for every view.
+ *        /permission/:id[/edit] and /permission/new map to a modal over PermissionPage.
  * [PROTOCOL]: Update this header on change, then check CLAUDE.md
  */
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -13,13 +14,14 @@ import { Dashboard } from "@/views/Dashboard";
 import { EventForm } from "@/views/EventForm";
 import { EventDetail, EventsList } from "@/views/Events";
 import { Login } from "@/views/Login";
-import { PermissionList, RequestDetail } from "@/views/Permission";
+import { type Overlay, PermissionPage } from "@/views/Permission";
 import { ResourceForm, ResourcesList } from "@/views/Resources";
 import { Settings } from "@/views/Settings";
 import { MemberForm, TeamPage, TeamSettings, TeamsOverview } from "@/views/Team";
+import { crTitle } from "@/views/widgets";
 import { type Nav, NavContext } from "./nav";
 import { type Crumb, Shell } from "./Shell";
-import { Btn, Confirm, type ConfirmState, Empty, Toast } from "./ui";
+import { Btn, Confirm, type ConfirmState, Empty, Toast, type ToastState } from "./ui";
 
 export function Admin() {
     return (
@@ -35,7 +37,7 @@ function App() {
     const route = useHashRoute();
     const dirty = useRef(false);
     const [confirmState, setConfirm] = useState<ConfirmState>(null);
-    const [toast, setToast] = useState("");
+    const [toast, setToast] = useState<ToastState>(null);
     const toastTimer = useRef<number | undefined>(undefined);
 
     const guarded = useCallback(
@@ -60,10 +62,13 @@ function App() {
             setDirty: d => {
                 dirty.current = d;
             },
-            toast: message => {
-                setToast(message);
+            toast: (message, opts) => {
+                setToast({ message, ...opts });
                 window.clearTimeout(toastTimer.current);
-                toastTimer.current = window.setTimeout(() => setToast(""), 3500);
+                toastTimer.current = window.setTimeout(
+                    () => setToast(null),
+                    opts?.action ? 8000 : 3500,
+                );
             },
             confirm: s => setConfirm(s),
         }),
@@ -132,21 +137,33 @@ function App() {
     } else if (head === "permission") {
         section = "permission";
         crumbs.push({ label: t("eventPermission"), path: "/permission" });
-        if (!a)
-            view = (
-                <PermissionList
-                    tab={params.get("tab") ?? "event"}
-                    state={params.get("state") ?? "pending"}
-                />
-            );
-        else {
+        let overlay: Overlay = null;
+        if (a === "new") {
+            const type = params.get("type") === "resource" ? "resource" : "event";
+            overlay = { kind: "new", type };
+            crumbs.push({ label: t("newRequest"), path: `/permission/new?type=${type}` });
+        } else if (a) {
             const cr = data.changeRequests.find(c => c.id === a);
-            if (!cr) view = notFound;
-            else {
-                crumbs.push({ label: t(cr.status), path: `/permission/${a}` });
-                view = <RequestDetail key={a} cr={cr} />;
+            if (cr) {
+                const editable =
+                    b === "edit" &&
+                    cr.requesterId === me.id &&
+                    (cr.status === "draft" || cr.status === "rejected");
+                overlay = { kind: editable ? "edit" : "review", cr };
+                crumbs.push({ label: crTitle(cr, data), path: `/permission/${a}` });
+                if (editable) crumbs.push({ label: t("edit"), path: `/permission/${a}/edit` });
             }
         }
+        view =
+            a && a !== "new" && !overlay ? (
+                notFound
+            ) : (
+                <PermissionPage
+                    tab={params.get("tab") ?? params.get("from") ?? (a ? "mine" : "queue")}
+                    kind={params.get("kind") ?? "all"}
+                    overlay={overlay}
+                />
+            );
     } else if (head === "resources") {
         section = "resources";
         crumbs.push({ label: t("resources"), path: "/resources" });
@@ -218,7 +235,7 @@ function App() {
                 onClose={() => setConfirm(null)}
                 cancel={t("keepEditing")}
             />
-            <Toast message={toast} onClose={() => setToast("")} />
+            <Toast state={toast} onClose={() => setToast(null)} />
         </NavContext.Provider>
     );
 }

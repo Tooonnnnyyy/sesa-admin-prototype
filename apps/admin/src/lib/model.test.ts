@@ -1,6 +1,7 @@
 /**
  * [INPUT]: depends on node:test; model, permissions and seed from this folder.
- * [OUTPUT]: unit tests for fixtures, validation, change-request diffs, statuses and permissions.
+ * [OUTPUT]: unit tests for fixtures, validation, change-request diffs, statuses, permissions and
+ *           the issue #437 review rules (draft status, conflict check, no self-review).
  * [POS]: the regression net for apps/admin domain logic (run: pnpm --filter admin test).
  * [PROTOCOL]: Update this header on change, then check CLAUDE.md
  */
@@ -12,6 +13,8 @@ import {
     diff,
     encode,
     eventStatus,
+    hasConflict,
+    project,
     registrationsCsv,
     safeUrl,
     validateEvent,
@@ -19,7 +22,7 @@ import {
     validateResource,
     weeklyRegistrations,
 } from "./model.ts";
-import { can, writeMode } from "./permissions.ts";
+import { can, canDecide, writeMode } from "./permissions.ts";
 import { seed } from "./seed.ts";
 
 const NOW = new Date("2026-11-27T12:00:00Z");
@@ -125,4 +128,55 @@ test("registrations report: weekly counts and CSV escaping", () => {
     assert.ok(e?.registrations[0]);
     e.registrations[0].name = 'Lee, "Sam"';
     assert.match(registrationsCsv(e), /"Lee, ""Sam"""/);
+});
+
+test("review flow #437: conflict check compares the live record with the submitted base", () => {
+    const event = data.events.find(e => e.id === "hackthehill-info-2027");
+    assert.ok(event);
+    const target = event as unknown as Record<string, unknown>;
+    const payload = { location: "STM 117", i18n: { fr: { title: "Nouveau" } } };
+    const base = project(target, payload);
+    assert.deepEqual(base, {
+        location: event.location,
+        i18n: { fr: { title: event.i18n.fr.title } },
+    });
+    const cr = { operation: "update" as const, base };
+    assert.equal(hasConflict(cr, target), false);
+    assert.equal(hasConflict(cr, { ...target, location: "Elsewhere" }), true);
+    assert.equal(hasConflict(cr, undefined), true);
+    assert.equal(hasConflict({ operation: "create", base: null }, undefined), false);
+    // The seeded Hack the Hill request is stale on purpose (capacity moved after submit).
+    const stale = data.changeRequests.find(c => c.id === "cr-hth-location");
+    assert.ok(stale);
+    assert.equal(hasConflict(stale, target), true);
+});
+
+test("review flow #437: nobody decides their own request; seed shows every status", () => {
+    const sophia = member("sophia-hopkins");
+    const own = data.changeRequests.find(c => c.id === "cr-profile-sophia");
+    const other = data.changeRequests.find(c => c.id === "cr-profile-fatima");
+    assert.ok(own && other);
+    const subject = { kind: "member" as const, id: "", teamKey: "communications" };
+    assert.equal(
+        canDecide(sophia, own, data.grants, { ...subject, id: own.entityId ?? "" }),
+        false,
+    );
+    assert.equal(canDecide(sophia, other, data.grants, { ...subject, id: "fatima-kanj" }), true);
+    assert.equal(canDecide(member("rayen-ben-tamarzizt"), own, data.grants), true);
+    const yanis = data.changeRequests.filter(c => c.requesterId === "yanis-siani");
+    assert.deepEqual([...new Set(yanis.map(c => c.status))].sort(), [
+        "approved",
+        "draft",
+        "pending",
+        "rejected",
+    ]);
+});
+
+test("decode migrates pre-#437 saves: withdrawn becomes draft, base defaults to null", () => {
+    const old = JSON.parse(encode(data));
+    old.changeRequests[0].status = "withdrawn";
+    delete old.changeRequests[0].base;
+    const next = decode(JSON.stringify(old));
+    assert.equal(next.changeRequests[0]?.status, "draft");
+    assert.equal(next.changeRequests[0]?.base, null);
 });

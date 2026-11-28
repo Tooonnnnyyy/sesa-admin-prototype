@@ -1,5 +1,15 @@
 # Design changelog
 
+## 0.3.0 — 2026-11-28 · Review flow (uOttawaSESA/sesa-website#437)
+
+- Event permission splits into **Review queue / My requests / History**. The queue shows only requests the reviewer may decide, with search and kind filters.
+- Requests gain **Draft**: Save draft (no validation), Submit for review (validated), Withdraw → Draft. Event, resource and profile pages offer Save draft in request mode.
+- **Edit modal** for Draft and Rejected requests: same fields as the record page (EN/FR tabs), inline errors, reviewer's note banner, Discard changes confirmation.
+- **Review modal** over the queue: current vs proposed diff with highlights, requester and timestamp, comments. Own requests are read-only ("A co-director decides it").
+- **Reject dialog** requires a note. **Approve dialog** has Sync to Discord (events, profiles). Toasts: Approved · live, Conflict · stays pending, Discord sync failed · Retry.
+- Conflict check: update requests store the record's `base` values at submit time.
+- Seeds cover every status (Yanis Siani: Draft, Pending, Rejected, Approved), a stale request (Hack the Hill) and a reviewer's own request (Sophia Hopkins).
+
 ## 0.2.0 — 2026-11-27 · Team feedback round
 
 - Level-1 **Event permission**: Events team submits requests; Communications approves, rejects with a reason, or comments. Same queue for resources and profile edits (upstream `change_requests`).

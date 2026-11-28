@@ -1,6 +1,6 @@
 /**
  * [INPUT]: depends on Action/ACTIONS from ./options; Member, Grant from ./types.
- * [OUTPUT]: ROLE_DEFAULTS, Actor, Subject, can(), actionsFor(), writeMode(), canReview().
+ * [OUTPUT]: ROLE_DEFAULTS, Actor, Subject, can(), actionsFor(), writeMode(), canReview(), canDecide().
  * [POS]: the only permission oracle in apps/admin. Same signature as upstream
  *        packages/api/src/admin/permissions.ts `can(actor, action, subject)`; adds the
  *        proposed team/role defaults from the team brainstorm so the UI can show them.
@@ -100,4 +100,18 @@ export function canReview(
     subject?: Subject,
 ): boolean {
     return can(actor, `${entity}.approve` as Action, grants, subject);
+}
+
+/**
+ * Whether the actor may approve or reject this request. Nobody decides their own request
+ * (issue #437): the reviewer sees it read-only with a "Needs co-director" banner.
+ */
+export function canDecide(
+    actor: Actor | null,
+    request: { entityType: EntityType; requesterId: string },
+    grants: Grant[],
+    subject?: Subject,
+): boolean {
+    if (!actor || request.requesterId === actor.id) return false;
+    return canReview(actor, request.entityType, grants, subject);
 }

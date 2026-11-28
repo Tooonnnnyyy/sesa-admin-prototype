@@ -1,5 +1,6 @@
 /**
- * [INPUT]: depends on types from ./types, DISCORD_CHANNELS/GITHUB_REPO from ./options, defaultLayout from ./widgets.
+ * [INPUT]: depends on types from ./types, project from ./model (request base values), GITHUB_REPO
+ *          from ./options, defaultLayout from ./widgets.
  * [OUTPUT]: seed(now) → Data; GITHUB_SNAPSHOT (offline fallback for the GitHub widget).
  * [POS]: the only fixture source. Team roster, photos, titles and links mirror the public About page;
  *        three past events and twelve resources mirror the public Events/Resources pages (2026-11-27).
@@ -7,6 +8,7 @@
  *        sample data so every workflow state is visible.
  * [PROTOCOL]: Update this header on change, then check CLAUDE.md
  */
+import { project } from "./model.ts";
 import { GITHUB_REPO } from "./options.ts";
 import type {
     AuditEntry,
@@ -820,6 +822,7 @@ export function seed(now = new Date()): Data {
             operation: "create",
             entityId: null,
             payload: pendingPayload,
+            base: null,
             status: "pending",
             requesterId: "yanis-siani",
             reviewerId: null,
@@ -847,6 +850,7 @@ export function seed(now = new Date()): Data {
             operation: "update",
             entityId: "hackthehill-info-2027",
             payload: { location: "STM 117", capacity: 90 },
+            base: null,
             status: "pending",
             requesterId: "tony-okereke",
             reviewerId: null,
@@ -871,6 +875,7 @@ export function seed(now = new Date()): Data {
                 pricing: "free",
                 format: "website",
             },
+            base: null,
             status: "pending",
             requesterId: "thomas-li",
             reviewerId: null,
@@ -885,6 +890,7 @@ export function seed(now = new Date()): Data {
             operation: "update",
             entityId: "fatima-kanj",
             payload: { title: "Design Coordinator", portfolioUrl: "https://example.org/fatima" },
+            base: null,
             status: "pending",
             requesterId: "fatima-kanj",
             reviewerId: null,
@@ -905,8 +911,9 @@ export function seed(now = new Date()): Data {
                     fr: { title: "Soirée quiz", description: "Quiz.", imageAlt: "Quiz" },
                 },
             },
+            base: null,
             status: "rejected",
-            requesterId: "aednah-anish",
+            requesterId: "yanis-siani",
             reviewerId: "sophia-hopkins",
             reviewNote: "Clashes with the End-of-term Social. Please pick January.",
             resolvedAt: ago(52),
@@ -914,6 +921,72 @@ export function seed(now = new Date()): Data {
             comments: [],
         },
     ];
+    changeRequests.push(
+        {
+            id: "cr-rust-draft",
+            entityType: "event",
+            operation: "create",
+            entityId: null,
+            payload: {
+                ...pendingPayload,
+                type: "workshop",
+                location: "",
+                i18n: {
+                    en: { title: "Intro to Rust", description: "", imageAlt: "" },
+                    fr: { title: "Initiation à Rust", description: "", imageAlt: "" },
+                },
+            },
+            base: null,
+            status: "draft",
+            requesterId: "yanis-siani",
+            reviewerId: null,
+            reviewNote: null,
+            resolvedAt: null,
+            createdAt: ago(3),
+            comments: [],
+        },
+        {
+            id: "cr-resume-capacity",
+            entityType: "event",
+            operation: "update",
+            entityId: "resume-night-2026",
+            payload: { location: "SITE Atrium" },
+            base: null,
+            status: "approved",
+            requesterId: "yanis-siani",
+            reviewerId: "sophia-hopkins",
+            reviewNote: null,
+            resolvedAt: ago(26),
+            createdAt: ago(40),
+            comments: [],
+        },
+        {
+            id: "cr-profile-sophia",
+            entityType: "member",
+            operation: "update",
+            entityId: "sophia-hopkins",
+            payload: { title: "Communications & Outreach Lead" },
+            base: null,
+            status: "pending",
+            requesterId: "sophia-hopkins",
+            reviewerId: null,
+            reviewNote: null,
+            resolvedAt: null,
+            createdAt: ago(5),
+            comments: [],
+        },
+    );
+    // Update requests carry the record's values at submit time (conflict check on approve).
+    for (const cr of changeRequests) {
+        if (cr.operation !== "update" || cr.status !== "pending") continue;
+        const target = (
+            cr.entityType === "event" ? ev : cr.entityType === "resource" ? res : members
+        ).find(x => x.id === cr.entityId);
+        if (target) cr.base = project(target as unknown as Record<string, unknown>, cr.payload);
+    }
+    // Hack the Hill capacity changed after Tony submitted: approving shows "Conflict".
+    const hth = changeRequests.find(c => c.id === "cr-hth-location");
+    if (hth?.base) hth.base.capacity = 60;
     const audit: AuditEntry[] = (
         [
             [

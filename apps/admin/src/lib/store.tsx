@@ -6,6 +6,8 @@
  * [POS]: the single state owner of apps/admin. Every mutation goes through commit(), which
  *        writes one audit row (Discord delivery stamped when the bot mirror is on) and persists
  *        to localStorage. Mirrors the upstream rule "audit row in the same transaction".
+ *        Change requests follow issue #437: Draft ⇄ Pending → Approved | Rejected → Draft;
+ *        approve refuses on conflict and reports a failed Discord sync for retry.
  * [PROTOCOL]: Update this header on change, then check CLAUDE.md
  */
 import {
@@ -18,9 +20,19 @@ import {
     useState,
 } from "react";
 import { type T, translate } from "./i18n";
-import { applyPayload, decode, diff, encode, PREFS_KEY, STORAGE_KEY, uid } from "./model";
+import {
+    applyPayload,
+    decode,
+    diff,
+    encode,
+    hasConflict,
+    PREFS_KEY,
+    project,
+    STORAGE_KEY,
+    uid,
+} from "./model";
 import type { Action } from "./options";
-import { can as canDo, canReview, type Subject, writeMode } from "./permissions";
+import { canDecide, can as canDo, canReview, type Subject, writeMode } from "./permissions";
 import { seed } from "./seed";
 import type {
     AuditEntry,
@@ -38,8 +50,10 @@ import type {
 } from "./types";
 import { defaultLayout } from "./widgets";
 
-type Entity = SesaEvent | Resource | Member;
+export type Entity = SesaEvent | Resource | Member;
 type SaveResult = "direct" | "request" | "denied";
+/** Approve outcomes from issue #437: live, conflict (stays pending), or live but Discord failed. */
+export type ReviewResult = "live" | "conflict" | "syncFailed" | "rejected" | "noop";
 
 type Store = {
     ready: boolean;
@@ -51,6 +65,10 @@ type Store = {
     storageError: boolean;
     can: (action: Action, subject?: Subject) => boolean;
     canReview: (entity: EntityType, subject?: Subject) => boolean;
+    canDecide: (cr: ChangeRequest) => boolean;
+    /** Whether the request belongs in my review queue (I review its kind; own ones read-only). */
+    reviewable: (cr: ChangeRequest) => boolean;
+    targetOf: (cr: ChangeRequest) => Entity | undefined;
     mode: (entity: EntityType, op: "create" | "update", subject?: Subject) => SaveResult;
     memberName: (id: string | null) => string;
     signIn: (id: string) => void;
@@ -62,9 +80,17 @@ type Store = {
         entity: Entity,
         isNew: boolean,
         label: string,
-        opts?: { locationOnly?: boolean },
+        opts?: { locationOnly?: boolean; draft?: boolean },
     ) => SaveResult;
-    review: (crId: string, decision: "approve" | "reject", note: string) => void;
+    /** Member side: save a draft/rejected request again, as Draft or submitted as Pending. */
+    updateRequest: (crId: string, entity: Entity, submit: boolean) => void;
+    review: (
+        crId: string,
+        decision: "approve" | "reject",
+        note: string,
+        opts?: { sync?: boolean },
+    ) => ReviewResult;
+    retrySync: (crId: string) => boolean;
     comment: (crId: string, text: string) => void;
     withdraw: (crId: string) => void;
     setGoLive: (eventId: string, at: string | null) => void;
@@ -190,6 +216,55 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     const t = useMemo(() => translate(prefs.locale), [prefs.locale]);
     const grants = data.grants;
+    const listOf = (d: Data, type: EntityType) =>
+        (type === "event" ? d.events : type === "resource" ? d.resources : d.members) as Entity[];
+    const subjectOf = (d: Data, cr: ChangeRequest): Subject | undefined =>
+        cr.entityType === "member"
+            ? {
+                  kind: "member",
+                  id: cr.entityId ?? "",
+                  teamKey:
+                      d.members.find(m => m.id === cr.entityId)?.teamKey ??
+                      String(cr.payload.teamKey ?? ""),
+              }
+            : undefined;
+    const crLabel = (cr: ChangeRequest, target?: Entity) =>
+        String(
+            (target as SesaEvent | undefined)?.i18n?.en.title ??
+                (target as Resource | undefined)?.title ??
+                (target as Member | undefined)?.name ??
+                (cr.payload.i18n as { en?: { title?: string } })?.en?.title ??
+                cr.payload.title ??
+                cr.payload.name ??
+                cr.entityId ??
+                "",
+        );
+    /** Payload + base for a request from the edited entity against the live record. */
+    const requestBody = (d: Data, type: EntityType, entity: Entity, isNew: boolean) => {
+        const before = isNew ? undefined : listOf(d, type).find(r => r.id === entity.id);
+        if (!before) {
+            const { id: _id, ...rest } = entity as Entity & { id: string };
+            return { payload: rest as Record<string, unknown>, base: null };
+        }
+        const payload = diff(
+            before as unknown as Record<string, unknown>,
+            entity as unknown as Record<string, unknown>,
+        );
+        return {
+            payload,
+            base: project(before as unknown as Record<string, unknown>, payload),
+        };
+    };
+    /** Discord sync for an approved member/event: delivered only while the bot is connected. */
+    const syncRow = (d: Data, cr: ChangeRequest) => ({
+        action: "discord.sync",
+        entityType: cr.entityType as string,
+        entityId: cr.entityId,
+        label: crLabel(
+            cr,
+            listOf(d, cr.entityType).find(r => r.id === cr.entityId),
+        ),
+    });
 
     const store: Store = {
         ready,
@@ -201,6 +276,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         storageError,
         can: (action, subject) => canDo(me, action, grants, subject),
         canReview: (entity, subject) => canReview(me, entity, grants, subject),
+        canDecide: cr => canDecide(me, cr, grants, subjectOf(data, cr)),
+        reviewable: cr => canReview(me, cr.entityType, grants, subjectOf(data, cr)),
+        targetOf: cr =>
+            cr.entityId ? listOf(data, cr.entityType).find(r => r.id === cr.entityId) : undefined,
         mode: (entity, op, subject) => writeMode(me, entity, op, grants, subject),
         memberName: id => (id ? (data.members.find(m => m.id === id)?.name ?? id) : t("system")),
         signIn: id => {
@@ -242,15 +321,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 canDo(me, "event.updateLocation", grants);
             const result = locationOnly ? "direct" : writeMode(me, type, op, grants, subject);
             if (result === "denied") return result;
-            const list = (d: Data) =>
-                (type === "event"
-                    ? d.events
-                    : type === "resource"
-                      ? d.resources
-                      : d.members) as Entity[];
             if (result === "direct")
                 commit(d => {
-                    const rows = list(d);
+                    const rows = listOf(d, type);
                     const stamped = {
                         ...entity,
                         ...(type !== "member" ? { updatedAt: iso() } : {}),
@@ -273,21 +346,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 });
             else
                 commit(d => {
-                    const before = list(d).find(r => r.id === entity.id);
-                    const payload =
-                        isNew || !before
-                            ? (({ id: _id, ...rest }) => rest)(entity as Entity & { id: string })
-                            : diff(
-                                  before as unknown as Record<string, unknown>,
-                                  entity as unknown as Record<string, unknown>,
-                              );
                     const cr: ChangeRequest = {
                         id: uid(),
                         entityType: type,
                         operation: op,
                         entityId: isNew ? null : entity.id,
-                        payload: payload as Record<string, unknown>,
-                        status: "pending",
+                        ...requestBody(d, type, entity, isNew),
+                        status: opts?.draft ? "draft" : "pending",
                         requesterId: me?.id ?? "",
                         reviewerId: null,
                         reviewNote: null,
@@ -298,7 +363,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                     d.changeRequests.unshift(cr);
                     return [
                         {
-                            action: "changeRequest.create",
+                            action: opts?.draft ? "changeRequest.draft" : "changeRequest.create",
                             entityType: "changeRequest",
                             entityId: cr.id,
                             label,
@@ -307,57 +372,117 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 });
             return result;
         },
-        review: (crId, decision, note) =>
+        updateRequest: (crId, entity, submit) =>
+            commit(d => {
+                const cr = d.changeRequests.find(c => c.id === crId);
+                if (!cr || cr.requesterId !== meRef.current?.id) return;
+                if (cr.status !== "draft" && cr.status !== "rejected") return;
+                Object.assign(cr, requestBody(d, cr.entityType, entity, cr.operation === "create"));
+                // The rejection note stays in the thread so the history survives a resubmit.
+                if (cr.status === "rejected" && cr.reviewNote)
+                    cr.comments.push({
+                        id: uid(),
+                        authorId: cr.reviewerId ?? "",
+                        at: cr.resolvedAt ?? iso(),
+                        text: cr.reviewNote,
+                    });
+                cr.status = submit ? "pending" : "draft";
+                cr.reviewerId = null;
+                cr.reviewNote = null;
+                cr.resolvedAt = null;
+                if (submit) cr.createdAt = iso();
+                return [
+                    {
+                        action: submit ? "changeRequest.submit" : "changeRequest.draft",
+                        entityType: "changeRequest",
+                        entityId: cr.id,
+                        label: crLabel(cr),
+                    },
+                ];
+            }),
+        review: (crId, decision, note, opts) => {
+            let result: ReviewResult = "noop";
             commit(d => {
                 const cr = d.changeRequests.find(c => c.id === crId);
                 if (!cr || cr.status !== "pending") return;
+                if (!canDecide(meRef.current, cr, d.grants, subjectOf(d, cr))) return;
+                const rows = listOf(d, cr.entityType);
+                const i = cr.entityId ? rows.findIndex(r => r.id === cr.entityId) : -1;
+                const target = rows[i];
+                if (
+                    decision === "approve" &&
+                    hasConflict(cr, target as unknown as Record<string, unknown> | undefined)
+                ) {
+                    result = "conflict";
+                    return [
+                        {
+                            action: "changeRequest.conflict",
+                            entityType: "changeRequest",
+                            entityId: cr.id,
+                            label: crLabel(cr, target),
+                        },
+                    ];
+                }
                 cr.status = decision === "approve" ? "approved" : "rejected";
                 cr.reviewerId = meRef.current?.id ?? null;
                 cr.reviewNote = note || null;
                 cr.resolvedAt = iso();
-                const rows = (
-                    cr.entityType === "event"
-                        ? d.events
-                        : cr.entityType === "resource"
-                          ? d.resources
-                          : d.members
-                ) as Entity[];
-                let label = String(
-                    (cr.payload.i18n as { en?: { title?: string } })?.en?.title ??
-                        cr.payload.title ??
-                        cr.payload.name ??
-                        cr.entityId ??
-                        "",
-                );
-                if (decision === "approve") {
-                    if (cr.operation === "create") {
-                        const id = uid();
-                        rows.unshift({ ...(cr.payload as object), id } as Entity);
-                        cr.entityId = id;
-                    } else {
-                        const i = rows.findIndex(r => r.id === cr.entityId);
-                        const target = rows[i];
-                        if (target) {
-                            rows[i] = applyPayload(
-                                target as unknown as Record<string, unknown>,
-                                cr.payload,
-                            ) as unknown as Entity;
-                            label =
-                                (target as SesaEvent).i18n?.en.title ??
-                                (target as Resource).title ??
-                                (target as Member).name;
-                        }
-                    }
+                if (decision === "reject") {
+                    result = "rejected";
+                    return [
+                        {
+                            action: "changeRequest.reject",
+                            entityType: "changeRequest",
+                            entityId: cr.id,
+                            label: crLabel(cr, target),
+                        },
+                    ];
                 }
-                return [
+                const sync = !!opts?.sync && cr.entityType !== "resource";
+                if (cr.operation === "create") {
+                    const id = uid();
+                    rows.unshift({ ...(cr.payload as object), id } as Entity);
+                    cr.entityId = id;
+                } else if (target)
+                    rows[i] = applyPayload(
+                        target as unknown as Record<string, unknown>,
+                        cr.payload,
+                    ) as unknown as Entity;
+                const applied = rows.find(r => r.id === cr.entityId);
+                if (cr.entityType === "event" && applied)
+                    (applied as SesaEvent).channels = {
+                        ...(applied as SesaEvent).channels,
+                        discord: sync,
+                    };
+                const out: {
+                    action: string;
+                    entityType: string;
+                    entityId: string | null;
+                    label: string;
+                }[] = [
                     {
-                        action: `changeRequest.${decision}`,
+                        action: "changeRequest.approve",
                         entityType: "changeRequest",
                         entityId: cr.id,
-                        label,
+                        label: crLabel(cr, applied),
                     },
                 ];
-            }),
+                if (!sync) result = "live";
+                else if (d.integrations.discord.connected) {
+                    result = "live";
+                    out.push(syncRow(d, cr));
+                } else result = "syncFailed";
+                return out;
+            });
+            return result;
+        },
+        retrySync: crId => {
+            const d = dataRef.current;
+            const cr = d.changeRequests.find(c => c.id === crId);
+            if (!cr || !d.integrations.discord.connected) return false;
+            commit(next => [syncRow(next, cr)]);
+            return true;
+        },
         comment: (crId, text) =>
             commit(d => {
                 const cr = d.changeRequests.find(c => c.id === crId);
@@ -380,9 +505,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         withdraw: crId =>
             commit(d => {
                 const cr = d.changeRequests.find(c => c.id === crId);
-                if (!cr || cr.status !== "pending") return;
-                cr.status = "withdrawn";
-                cr.resolvedAt = iso();
+                if (!cr || cr.status !== "pending" || cr.requesterId !== meRef.current?.id) return;
+                cr.status = "draft";
                 return [
                     {
                         action: "changeRequest.withdraw",

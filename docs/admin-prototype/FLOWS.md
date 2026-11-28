@@ -23,8 +23,9 @@ flowchart LR
     Ev --> EvTabs["Upcoming · Past · Cancelled · All"]
     EvTabs --> EvRec["Event record"]
     EvRec --> EvL3["Details · Registrations · Schedule · Activity · Edit"]
-    Perm --> PermTabs["Events · Resources · Profiles · Mine"]
-    PermTabs --> Req["Request: diff · comments · Approve / Reject"]
+    Perm --> PermTabs["Review queue · My requests · History"]
+    PermTabs --> Req["Review modal: diff · comments · Approve / Reject"]
+    PermTabs --> EditM["Edit modal: Save draft · Submit for review"]
     Res --> ResTabs["All · Academic · Career · Technical"]
     ResTabs --> ResRec["Resource form"]
     Team --> Teams["Team cards"]
@@ -57,13 +58,62 @@ flowchart LR
     J -.->|"Cancel event"| X
 ```
 
+## 2b. Review flow (issue #437, implemented)
+
+Source: [uOttawaSESA/sesa-website#437](https://github.com/uOttawaSESA/sesa-website/issues/437).
+Every change request (events, resources, profiles) follows this flow. Modals open over the list
+from the URL (`/permission/:id`, `/permission/:id/edit`, `/permission/new?type=`).
+
+```mermaid
+flowchart TB
+  subgraph MEMBER["Member · My requests"]
+    direction TB
+    LIST["My requests<br/>Draft · Pending · Approved · Rejected<br/>Pending row: Withdraw → Draft<br/>Draft / Rejected row: Edit"]
+    EDIT["Edit modal<br/>Event fields with EN / FR tabs<br/>Inline validation on submit<br/>Reviewer's note banner when Rejected"]
+    DISCARD["Discard changes?<br/>Keep editing · Discard"]
+    LIST -->|"New request / Edit"| EDIT
+    EDIT -->|"Save draft"| LIST
+    EDIT -->|"Discard (unsaved edits)"| DISCARD
+    DISCARD -->|"Keep editing"| EDIT
+    DISCARD -->|"Discard"| LIST
+  end
+  subgraph APPROVER["Approver · Review queue"]
+    direction TB
+    QUEUE["Review queue<br/>Pending I may review · search · All / Events / Resources / Profiles"]
+    REVIEW["Review modal<br/>Current vs proposed (changes highlighted)<br/>Requester + timestamp · comments<br/>Own request: read-only + Needs co-director<br/>Conflict banner when the record moved"]
+    REJECT["Reject dialog<br/>Note to requester (required)"]
+    APPROVE["Approve dialog<br/>Sync to Discord (events, profiles)"]
+    QUEUE -->|"Open request"| REVIEW
+    REVIEW -->|"Reject"| REJECT
+    REVIEW -->|"Approve"| APPROVE
+  end
+  EDIT -.->|"Submit for review → Pending"| QUEUE
+  REJECT -.->|"Rejected + note"| LIST
+  APPROVE -.->|"Toast: Approved · live"| LIST
+  APPROVE -.->|"Toast: Conflict · stays pending"| REVIEW
+  APPROVE -.->|"Toast: Discord sync failed · Retry"| LIST
+```
+
+Rules behind the flow:
+
+- **Draft** is saved without validation. **Submit for review** validates (EN and FR) and moves to Pending.
+- **Withdraw** moves Pending back to Draft. A resubmitted Rejected request keeps the old note in its comment thread.
+- **No self-review.** A reviewer sees their own request read-only; a co-director decides it.
+- **Conflict.** An update request stores `base`, the record's values for the changed fields at submit time. Approve compares `base` with the live record; any difference stops the approval and the request stays Pending. The requester edits and resubmits (new `base`), or the reviewer rejects.
+- **Sync to Discord.** Events set `channels.discord`; profiles post a member sync. With the bot offline the approval still applies and the toast offers Retry.
+
 ## 3. Event status (industry-standard lifecycle)
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Pending: request submitted
-    Pending --> Rejected: reviewer rejects
-    Pending --> Withdrawn: requester withdraws
+    [*] --> Draft: save draft
+    [*] --> Pending: submit for review
+    Draft --> Pending: submit for review
+    Pending --> Draft: requester withdraws
+    Pending --> Pending: approve on conflict
+    Pending --> Rejected: reviewer rejects (note)
+    Rejected --> Draft: requester edits
+    Rejected --> Pending: requester resubmits
     Pending --> Ready: reviewer approves
     Ready --> Scheduled: go-live set
     Scheduled --> Ready: announcement cancelled
@@ -116,5 +166,8 @@ sequenceDiagram
 3. **Registrations.** No upstream table yet. Proposed `event_registrations` (status, registered_at, cancelled_at, checked_in_at).
 4. **Custom teams.** `team_key_enum` is fixed. Adding a team in the panel needs a migration or a `teams` table.
 5. **Cancelled events.** Upstream has `event.delete` only. Proposed `cancelled_at` keeps history.
+6. **Draft status (#437).** Upstream `change_request_status` is pending/approved/rejected/withdrawn. The flow needs `draft`; Withdraw returns to Draft, so `withdrawn` is no longer used.
+7. **Conflict check (#437).** Proposed `change_requests.base jsonb`: the record's values for the payload fields at submit time. Approve compares it with the live row in the same transaction.
+8. **Self-review (#437).** `can()` needs the request's `requester_id`: nobody decides their own request.
 
 [PROTOCOL]: Update this header on change, then check CLAUDE.md

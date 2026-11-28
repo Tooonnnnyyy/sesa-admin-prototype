@@ -2,8 +2,8 @@
 /**
  * [INPUT]: depends on useStore; useNav; ui kit (Swatch carries category/format colors); model
  *          (blankResource, validateResource, diff); option lists and slots; errorText from ./EventForm.
- * [OUTPUT]: ResourcesList (level-2 tabs = categories, each with its own color; format filter chips)
- *           and ResourceForm (create / edit / read-only).
+ * [OUTPUT]: ResourcesList (level-2 tabs = categories, each with its own color; format filter chips),
+ *           ResourceForm (create / edit / read-only; Save draft in request mode) and ResourceFields.
  * [POS]: the Resources section. Category color is the entity's identity everywhere (tabs, rows,
  *        dashboard chart), so a reader learns it once.
  * [PROTOCOL]: Update this header on change, then check CLAUDE.md
@@ -54,7 +54,7 @@ export function ResourcesList({ category }: { category: string }) {
                     {pendingCount > 0 && (
                         <Btn
                             variant="ghost"
-                            onClick={() => go("/permission?tab=resource&state=pending")}
+                            onClick={() => go("/permission?tab=queue&kind=resource")}
                         >
                             {t("pending")} · {pendingCount}
                         </Btn>
@@ -182,20 +182,15 @@ export function ResourceForm({ resource }: { resource?: Resource }) {
         ).length > 0;
     useEffect(() => setDirty(dirty), [dirty, setDirty]);
     useEffect(() => () => setDirty(false), [setDirty]);
-    const set = <K extends keyof Resource>(k: K, v: Resource[K]) =>
-        setDraft(d => ({ ...d, [k]: v }));
-    const err = (k: string) => errorText(t, errors[k]);
-    const toggle = <V extends string>(list: V[], v: V, on: boolean) =>
-        on ? [...new Set([...list, v])] : list.filter(x => x !== v);
 
-    const submit = () => {
-        const next = validateResource(draft);
+    const submit = (asDraft = false) => {
+        const next = asDraft ? {} : validateResource(draft);
         setErrors(next);
         if (Object.keys(next).length) return;
-        const result = save("resource", draft, isNew, draft.title);
+        const result = save("resource", draft, isNew, draft.title, { draft: asDraft });
         setDirty(false);
-        toast(result === "request" ? t("requestSent") : t("applied"));
-        go(result === "request" ? "/permission?tab=resource&state=pending" : "/resources");
+        toast(asDraft ? t("draftSaved") : result === "request" ? t("requestSent") : t("applied"));
+        go(result === "request" ? "/permission?tab=mine" : "/resources");
     };
 
     return (
@@ -244,110 +239,17 @@ export function ResourceForm({ resource }: { resource?: Resource }) {
                 }}
             >
                 <fieldset disabled={readOnly} className="form-grid">
-                    <Panel title={t("details")}>
-                        <div className="fields">
-                            <Field label={t("title")} error={err("title")} wide>
-                                {id => (
-                                    <TextInput
-                                        id={id}
-                                        value={draft.title}
-                                        onChange={v => set("title", v)}
-                                    />
-                                )}
-                            </Field>
-                            <Field label={t("source")} error={err("source")} wide>
-                                {id => (
-                                    <TextInput
-                                        id={id}
-                                        type="url"
-                                        value={draft.source}
-                                        onChange={v => set("source", v)}
-                                    />
-                                )}
-                            </Field>
-                            <Field label={t("category")} error={err("category")}>
-                                {id => (
-                                    <Select
-                                        id={id}
-                                        value={draft.category}
-                                        onChange={v => set("category", v)}
-                                        options={RESOURCE_CATEGORIES.map(c => [c, label(t, c)])}
-                                    />
-                                )}
-                            </Field>
-                            <Field label={`${t("course")} · ${t("optional")}`}>
-                                {id => (
-                                    <TextInput
-                                        id={id}
-                                        value={draft.course ?? ""}
-                                        placeholder="SEG2900"
-                                        onChange={v => set("course", v || null)}
-                                    />
-                                )}
-                            </Field>
-                            <Field label={t("format")}>
-                                {id => (
-                                    <Select
-                                        id={id}
-                                        value={draft.format}
-                                        onChange={v => set("format", v)}
-                                        options={RESOURCE_FORMATS.map(f => [f, label(t, f)])}
-                                    />
-                                )}
-                            </Field>
-                            <Field label={t("pricing")}>
-                                {id => (
-                                    <Select
-                                        id={id}
-                                        value={draft.pricing}
-                                        onChange={v => set("pricing", v)}
-                                        options={RESOURCE_PRICING.map(p => [p, label(t, p)])}
-                                    />
-                                )}
-                            </Field>
-                            <Field label={t("tier")} error={err("tier")}>
-                                {id => (
-                                    <Select
-                                        id={id}
-                                        value={String(draft.tier)}
-                                        onChange={v => set("tier", Number(v))}
-                                        options={RESOURCE_TIERS.map((x, i) => [String(i), x])}
-                                    />
-                                )}
-                            </Field>
-                        </div>
-                    </Panel>
-                    <Panel title={t("languages")}>
-                        <div className="fields one">
-                            <Check2
-                                label={t("english")}
-                                checked={draft.locale.includes("en")}
-                                onChange={v => set("locale", toggle(draft.locale, "en", v))}
-                            />
-                            <Check2
-                                label={t("french")}
-                                checked={draft.locale.includes("fr")}
-                                onChange={v => set("locale", toggle(draft.locale, "fr", v))}
-                            />
-                            {errors.locale && <span className="field-error">{t("required")}</span>}
-                            <h3 className="sub">{t("access")}</h3>
-                            {RESOURCE_ACCESSIBILITY.map(a => (
-                                <Check2
-                                    key={a}
-                                    label={a}
-                                    checked={draft.accessibility.includes(a)}
-                                    onChange={v =>
-                                        set("accessibility", toggle(draft.accessibility, a, v))
-                                    }
-                                />
-                            ))}
-                        </div>
-                    </Panel>
+                    <ResourceFields draft={draft} setDraft={setDraft} errors={errors} />
                 </fieldset>
                 {!readOnly && (
                     <div className="savebar">
                         <span className={dirty ? "dirty" : ""}>{dirty ? t("unsaved") : ""}</span>
                         <Btn onClick={() => go("/resources")}>{t("cancel")}</Btn>
+                        {m === "request" && (
+                            <Btn disabled={!dirty && !isNew} onClick={() => submit(true)}>
+                                {t("saveDraft")}
+                            </Btn>
+                        )}
                         <Btn type="submit" variant="primary" disabled={!dirty && !isNew}>
                             {m === "request"
                                 ? t("submitRequest")
@@ -359,5 +261,124 @@ export function ResourceForm({ resource }: { resource?: Resource }) {
                 )}
             </form>
         </div>
+    );
+}
+
+/** Resource fields shared by the resource page and the request Edit modal (issue #437). */
+export function ResourceFields({
+    draft,
+    setDraft,
+    errors,
+}: {
+    draft: Resource;
+    setDraft: React.Dispatch<React.SetStateAction<Resource>>;
+    errors: Errors;
+}) {
+    const { t } = useStore();
+    const set = <K extends keyof Resource>(k: K, v: Resource[K]) =>
+        setDraft(d => ({ ...d, [k]: v }));
+    const err = (k: string) => errorText(t, errors[k]);
+    const toggle = <V extends string>(list: V[], v: V, on: boolean) =>
+        on ? [...new Set([...list, v])] : list.filter(x => x !== v);
+    return (
+        <>
+            <Panel title={t("details")}>
+                <div className="fields">
+                    <Field label={t("title")} error={err("title")} wide>
+                        {id => (
+                            <TextInput
+                                id={id}
+                                value={draft.title}
+                                onChange={v => set("title", v)}
+                            />
+                        )}
+                    </Field>
+                    <Field label={t("source")} error={err("source")} wide>
+                        {id => (
+                            <TextInput
+                                id={id}
+                                type="url"
+                                value={draft.source}
+                                onChange={v => set("source", v)}
+                            />
+                        )}
+                    </Field>
+                    <Field label={t("category")} error={err("category")}>
+                        {id => (
+                            <Select
+                                id={id}
+                                value={draft.category}
+                                onChange={v => set("category", v)}
+                                options={RESOURCE_CATEGORIES.map(c => [c, label(t, c)])}
+                            />
+                        )}
+                    </Field>
+                    <Field label={`${t("course")} · ${t("optional")}`}>
+                        {id => (
+                            <TextInput
+                                id={id}
+                                value={draft.course ?? ""}
+                                placeholder="SEG2900"
+                                onChange={v => set("course", v || null)}
+                            />
+                        )}
+                    </Field>
+                    <Field label={t("format")}>
+                        {id => (
+                            <Select
+                                id={id}
+                                value={draft.format}
+                                onChange={v => set("format", v)}
+                                options={RESOURCE_FORMATS.map(f => [f, label(t, f)])}
+                            />
+                        )}
+                    </Field>
+                    <Field label={t("pricing")}>
+                        {id => (
+                            <Select
+                                id={id}
+                                value={draft.pricing}
+                                onChange={v => set("pricing", v)}
+                                options={RESOURCE_PRICING.map(p => [p, label(t, p)])}
+                            />
+                        )}
+                    </Field>
+                    <Field label={t("tier")} error={err("tier")}>
+                        {id => (
+                            <Select
+                                id={id}
+                                value={String(draft.tier)}
+                                onChange={v => set("tier", Number(v))}
+                                options={RESOURCE_TIERS.map((x, i) => [String(i), x])}
+                            />
+                        )}
+                    </Field>
+                </div>
+            </Panel>
+            <Panel title={t("languages")}>
+                <div className="fields one">
+                    <Check2
+                        label={t("english")}
+                        checked={draft.locale.includes("en")}
+                        onChange={v => set("locale", toggle(draft.locale, "en", v))}
+                    />
+                    <Check2
+                        label={t("french")}
+                        checked={draft.locale.includes("fr")}
+                        onChange={v => set("locale", toggle(draft.locale, "fr", v))}
+                    />
+                    {errors.locale && <span className="field-error">{t("required")}</span>}
+                    <h3 className="sub">{t("access")}</h3>
+                    {RESOURCE_ACCESSIBILITY.map(a => (
+                        <Check2
+                            key={a}
+                            label={a}
+                            checked={draft.accessibility.includes(a)}
+                            onChange={v => set("accessibility", toggle(draft.accessibility, a, v))}
+                        />
+                    ))}
+                </div>
+            </Panel>
+        </>
     );
 }
