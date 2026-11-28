@@ -22,7 +22,7 @@ import {
     validateResource,
     weeklyRegistrations,
 } from "./model.ts";
-import { can, canDecide, writeMode } from "./permissions.ts";
+import { can, canDecide, settingsTabsFor, widgetsFor, writeMode } from "./permissions.ts";
 import { seed } from "./seed.ts";
 
 const NOW = new Date("2026-11-27T12:00:00Z");
@@ -179,4 +179,18 @@ test("decode migrates pre-#437 saves: withdrawn becomes draft, base defaults to 
     const next = decode(JSON.stringify(old));
     assert.equal(next.changeRequests[0]?.status, "draft");
     assert.equal(next.changeRequests[0]?.base, null);
+});
+
+test("department scope: technical tools stay with Development and Co-Directors", () => {
+    const g = data.grants;
+    const comms = member("zachary-velker");
+    const dev = data.members.find(m => m.teamKey === "development" && !m.retiredAt);
+    assert.ok(dev);
+    assert.deepEqual(settingsTabsFor(comms, g), ["general"]);
+    assert.ok(settingsTabsFor(dev, g).includes("integrations"));
+    assert.equal(settingsTabsFor(member("rayen-ben-tamarzizt"), g).length, 5);
+    assert.ok(!widgetsFor(comms, g).includes("github"));
+    assert.ok(widgetsFor(comms, g).includes("schedule"));
+    assert.ok(widgetsFor(dev, g).includes("github"));
+    assert.ok(!widgetsFor(member("yanis-siani"), g).includes("discord"));
 });

@@ -1,6 +1,7 @@
 "use client";
 /**
- * [INPUT]: depends on useStore; WIDGETS catalog from @/lib/widgets; WIDGET_RENDER/WIDGET_TITLE from ./widgets.
+ * [INPUT]: depends on useStore; widgetsFor (department scope) from @/lib/permissions;
+ *          WIDGET_RENDER/WIDGET_TITLE from ./widgets.
  * [OUTPUT]: Dashboard: a per-member grid of widgets with Customize mode (add, remove, resize, reorder).
  * [POS]: the landing page after sign-in. Layout is saved per member (Data.layouts) and starts from
  *        the team default, so each role sees its own work first.
@@ -9,17 +10,19 @@
 import { ArrowDown, ArrowUp, Plus, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { Btn, Panel } from "@/components/ui";
+import { widgetsFor } from "@/lib/permissions";
 import { useStore } from "@/lib/store";
 import type { Layout, WidgetSize } from "@/lib/types";
-import { WIDGETS } from "@/lib/widgets";
 import { WIDGET_RENDER, WIDGET_TITLE } from "./widgets";
 
 export function Dashboard() {
     const { t, me, data, setLayout, resetLayout, prefs } = useStore();
     const [editing, setEditing] = useState(false);
-    const layout: Layout = (me && data.layouts[me.id]) || [];
+    // Department scope: a widget outside this member's team never renders or appears in "Add".
+    const allowed = widgetsFor(me, data.grants);
+    const layout: Layout = ((me && data.layouts[me.id]) || []).filter(w => allowed.includes(w.id));
     const team = data.teams.find(x => x.key === me?.teamKey);
-    const missing = WIDGETS.filter(id => !layout.some(w => w.id === id));
+    const missing = allowed.filter(id => !layout.some(w => w.id === id));
     const update = (next: Layout) => setLayout(next);
     const move = (i: number, d: -1 | 1) => {
         const next = [...layout];

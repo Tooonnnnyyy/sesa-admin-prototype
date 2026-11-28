@@ -8,6 +8,7 @@
  * [PROTOCOL]: Update this header on change, then check CLAUDE.md
  */
 import { useCallback, useMemo, useRef, useState } from "react";
+import { type SettingsTab, settingsTabsFor } from "@/lib/permissions";
 import { parentOf, useHashRoute } from "@/lib/router";
 import { StoreProvider, useStore } from "@/lib/store";
 import { Dashboard } from "@/views/Dashboard";
@@ -159,7 +160,15 @@ function App() {
                 notFound
             ) : (
                 <PermissionPage
-                    tab={params.get("tab") ?? params.get("from") ?? (a ? "mine" : "queue")}
+                    tab={
+                        params.get("tab") ??
+                        params.get("from") ??
+                        (overlay?.kind === "review" && overlay.cr.requesterId !== me.id
+                            ? "queue"
+                            : a
+                              ? "mine"
+                              : "queue")
+                    }
                     kind={params.get("kind") ?? "all"}
                     overlay={overlay}
                 />
@@ -212,7 +221,8 @@ function App() {
         section = "settings";
         crumbs.push({ label: t("settings"), path: "/settings" });
         const tab = a ?? "general";
-        if (a) crumbs.push({ label: t(tab as "permissions"), path: `/settings/${a}` });
+        if (a && settingsTabsFor(me, data.grants).includes(tab as SettingsTab))
+            crumbs.push({ label: t(tab as "permissions"), path: `/settings/${a}` });
         view = <Settings tab={tab} />;
     } else view = notFound;
 

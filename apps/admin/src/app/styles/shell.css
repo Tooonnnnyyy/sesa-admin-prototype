@@ -178,7 +178,11 @@
     color: var(--sesa-muted);
     font-size: var(--fs-sm);
 }
+.crumbs li:not(:last-child) {
+    flex: none;
+}
 .crumbs li:last-child {
+    flex: 0 1 auto;
     overflow: hidden;
 }
 .crumbs button:hover {
@@ -313,6 +317,11 @@
 }
 
 @media (max-width: 860px) {
+    /* phones: current page only; Back and the sidebar cover the rest */
+    .crumbs li:not(:last-child),
+    .crumbs li:last-child > svg {
+        display: none;
+    }
     .app {
         grid-template-columns: minmax(0, 1fr);
     }

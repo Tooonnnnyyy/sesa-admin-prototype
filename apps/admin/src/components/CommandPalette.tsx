@@ -9,7 +9,15 @@
 import { Dialog, DialogContent, DialogTitle } from "@repo/ui/components/dialog";
 import { ArrowRight, BookOpen, CalendarDays, Plus, Search, Settings, User } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { type SettingsTab, settingsTabsFor } from "@/lib/permissions";
 import { useStore } from "@/lib/store";
+
+/** Palette entries that open a Settings tab; hidden when the member's department lacks it. */
+const SETTINGS_TAB: Record<string, SettingsTab> = {
+    "p-perms": "permissions",
+    "p-int": "integrations",
+    "p-audit": "audit",
+};
 
 type Item = {
     id: string;
@@ -28,7 +36,8 @@ export function CommandPalette({
     onClose: () => void;
     go: (path: string) => void;
 }) {
-    const { t, data, can, prefs, setLocale, setTheme, signOut } = useStore();
+    const { t, data, can, me, prefs, setLocale, setTheme, signOut } = useStore();
+    const tabs = settingsTabsFor(me, data.grants);
     const [q, setQ] = useState("");
     const [active, setActive] = useState(0);
 
@@ -72,27 +81,29 @@ export function CommandPalette({
                 icon: Settings,
                 run: nav("/settings"),
             },
-            {
-                id: "p-perms",
-                label: t("permissions"),
-                hint: t("settings"),
-                icon: Settings,
-                run: nav("/settings/permissions"),
-            },
-            {
-                id: "p-int",
-                label: t("integrations"),
-                hint: "Discord · GitHub",
-                icon: Settings,
-                run: nav("/settings/integrations"),
-            },
-            {
-                id: "p-audit",
-                label: t("audit"),
-                hint: t("settings"),
-                icon: Settings,
-                run: nav("/settings/audit"),
-            },
+            ...[
+                {
+                    id: "p-perms",
+                    label: t("permissions"),
+                    hint: t("settings"),
+                    icon: Settings,
+                    run: nav("/settings/permissions"),
+                },
+                {
+                    id: "p-int",
+                    label: t("integrations"),
+                    hint: "Discord · GitHub",
+                    icon: Settings,
+                    run: nav("/settings/integrations"),
+                },
+                {
+                    id: "p-audit",
+                    label: t("audit"),
+                    hint: t("settings"),
+                    icon: Settings,
+                    run: nav("/settings/audit"),
+                },
+            ].filter(i => tabs.includes(SETTINGS_TAB[i.id] ?? "general")),
         ];
         if (can("event.propose") || can("event.create"))
             base.push({
@@ -169,7 +180,7 @@ export function CommandPalette({
         return [...base, ...records]
             .filter(i => `${i.label} ${i.hint}`.toLowerCase().includes(term))
             .slice(0, 40);
-    }, [q, t, data, can, prefs, go, setLocale, setTheme, signOut]);
+    }, [q, t, data, can, prefs, go, setLocale, setTheme, signOut, tabs]);
 
     const run = (item?: Item) => {
         if (!item) return;

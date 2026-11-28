@@ -1,5 +1,13 @@
 # Design changelog
 
+## 0.3.1 — 2026-11-28 · Department scope and QA pass
+
+- Each department sees its own tools. Settings shows General to everyone; Roles & permissions to Co-Directors; Integrations and Data to Development and Co-Directors; Audit log to members with audit access. Dashboard widgets and ⌘K follow the same rules (GitHub only for Development and Co-Directors).
+- Plain language: permission codes such as `event.propose` are replaced by names such as "Request new events".
+- Fixed: the GitHub widget re-fetched on every render (flashing Sync button, GitHub rate limit). It now fetches once per 5 minutes; Sync refreshes on demand.
+- Images keep their full frame: event images, thumbnails and previews use contain-fit on a neutral backdrop, so no part of an image is cropped. Avatars stay circular.
+- Fixed phone layout: forms and member pages no longer scroll sideways; the top bar shows the current page only; the announcement schedule no longer clips status badges.
+
 ## 0.3.0 — 2026-11-28 · Review flow (uOttawaSESA/sesa-website#437)
 
 - Event permission splits into **Review queue / My requests / History**. The queue shows only requests the reviewer may decide, with search and kind filters.

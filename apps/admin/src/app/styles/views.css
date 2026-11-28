@@ -7,6 +7,8 @@
  */
 .page {
     display: grid;
+    /* minmax(0) stops wide content (date inputs, long titles) from widening the page on phones */
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
     max-width: 1280px;
 }
@@ -44,10 +46,11 @@
     min-width: 0;
 }
 .hero-thumb {
-    width: 96px;
-    height: 60px;
+    flex: none;
+    width: 112px;
+    height: 63px;
     border-radius: var(--r);
-    object-fit: cover;
+    object-fit: contain;
     background: var(--sesa-raised);
 }
 .meta-row {
@@ -113,6 +116,7 @@
 /* forms */
 .form {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
 }
 .form-grid {
@@ -131,15 +135,19 @@
 }
 .form-preview {
     width: 100%;
-    max-height: 160px;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: 240px;
     border-radius: var(--r);
-    object-fit: cover;
+    object-fit: contain;
+    background: var(--sesa-raised);
 }
 .savebar {
     position: sticky;
     bottom: 0;
     z-index: 10;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 10px 0;
@@ -868,4 +876,23 @@
 }
 .admin-dialog .banner {
     margin-bottom: 0;
+}
+
+/* announcement schedule: two rows (title + status, go-live + channels) so narrow widgets never clip */
+.sched-list button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 10px;
+    text-align: left;
+}
+.sched-list time {
+    width: auto;
+}
+.sched-list .channels {
+    justify-self: end;
+}
+
+/* request rows in widgets: the status badge never wraps or shrinks */
+.req-list button > :last-child {
+    flex: none;
 }

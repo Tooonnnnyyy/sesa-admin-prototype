@@ -995,7 +995,7 @@ export function seed(now = new Date()): Data {
                 "permission.grant",
                 "memberPermission",
                 "zachary-velker",
-                "event.announce → Zachary Velker",
+                "Schedule announcements → Zachary Velker",
             ],
             [
                 6,

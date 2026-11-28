@@ -139,7 +139,9 @@ Registration statuses: `Registered → Checked in`, `Registered → Cancelled (c
 | Academic | Changelog, review queue, resources by category, my requests | Lead: approve resources |
 | Development | Changelog, GitHub PRs and commits, Discord bot, recent activity | Lead: read the audit log |
 
-Every member can add, remove, resize and reorder widgets. "Since you last signed in" lists other
+Settings tabs by department: General (everyone) · Roles & permissions (Co-Directors) · Integrations and Data (Development, Co-Directors) · Audit log (audit access). Widgets and ⌘K follow the same scope: `settingsTabsFor()` and `widgetsFor()` in `permissions.ts`.
+
+Every member can add, remove, resize and reorder the widgets their department allows. "Since you last signed in" lists other
 members' changes after the previous sign-in.
 
 ## 5. Discord and GitHub

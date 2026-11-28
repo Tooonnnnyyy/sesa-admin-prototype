@@ -152,8 +152,13 @@ kbd {
         Menlo,
         monospace;
 }
-img {
+/* Media never overflows its frame: the whole image or video stays visible (contain),
+   letterboxed on the raised surface. Avatars are the one crop (.avatar, faces). */
+img,
+video {
     display: block;
+    max-width: 100%;
+    height: auto;
 }
 :focus-visible {
     outline: 2px solid var(--sesa-brand);

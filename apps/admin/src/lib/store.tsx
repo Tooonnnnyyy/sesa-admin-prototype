@@ -19,7 +19,7 @@ import {
     useRef,
     useState,
 } from "react";
-import { type T, translate } from "./i18n";
+import { actionLabel, type T, translate } from "./i18n";
 import {
     applyPayload,
     decode,
@@ -639,7 +639,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                         action: "permission.grant",
                         entityType: "memberPermission",
                         entityId: memberId,
-                        label: `${action} → ${d.members.find(m => m.id === memberId)?.name}`,
+                        label: `${actionLabel(action, "en")} → ${d.members.find(m => m.id === memberId)?.name}`,
                     },
                 ];
             }),
@@ -651,7 +651,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                         action: "permission.revoke",
                         entityType: "memberPermission",
                         entityId: memberId,
-                        label: `${action} → ${d.members.find(m => m.id === memberId)?.name}`,
+                        label: `${actionLabel(action, "en")} → ${d.members.find(m => m.id === memberId)?.name}`,
                     },
                 ];
             }),

@@ -391,10 +391,10 @@ button.tr:hover {
 }
 .thumb {
     flex: none;
-    width: 44px;
+    width: 48px;
     height: 30px;
     border-radius: var(--r-sm);
-    object-fit: cover;
+    object-fit: contain;
     background: var(--sesa-raised);
 }
 
@@ -767,4 +767,18 @@ button.tr:hover {
     color: var(--sesa-text);
     font-size: var(--fs-xs);
     font-weight: 600;
+}
+
+.can-list {
+    display: grid;
+    gap: 6px;
+    font-size: var(--fs-sm);
+}
+.can-list li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.can-list svg {
+    color: var(--tone-good);
 }

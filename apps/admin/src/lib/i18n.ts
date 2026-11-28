@@ -1,6 +1,7 @@
 /**
  * [INPUT]: depends on Locale from ./options.
- * [OUTPUT]: translate(locale) → t(key, vars?); Key type; dateFmt/timeFmt/relative helpers.
+ * [OUTPUT]: translate(locale) → t(key, vars?); Key type; dateFmt/timeFmt/relative helpers;
+ *           actionLabel() (plain names for permission actions).
  * [POS]: the only source of interface copy in apps/admin (EN + FR). Content fields (event text)
  *        stay bilingual in data; this file covers chrome, labels and statuses only.
  * [PROTOCOL]: Update this header on change, then check CLAUDE.md
@@ -12,6 +13,7 @@ const D = {
     dashboard: ["Dashboard", "Tableau de bord"],
     events: ["Events", "Événements"],
     eventPermission: ["Event permission", "Autorisations"],
+    youCan: ["What you can do", "Ce que vous pouvez faire"],
     resources: ["Resources", "Ressources"],
     team: ["Team", "Équipe"],
     settings: ["Settings", "Paramètres"],
@@ -303,6 +305,38 @@ export const timeFmt = (iso: string | null, l: Locale) =>
         : "—";
 export const dateTimeFmt = (iso: string | null, l: Locale) =>
     iso ? `${dateFmt(iso, l)} · ${timeFmt(iso, l)}` : "—";
+
+/** Plain-language names for permission actions: members never read raw codes like `event.propose`. */
+const ACTION_LABEL: Record<string, [string, string]> = {
+    "member.view": ["See the team", "Voir l’équipe"],
+    "member.create": ["Add members", "Ajouter des membres"],
+    "member.update": ["Edit any profile", "Modifier tout profil"],
+    "member.retire": ["Retire members", "Retirer des membres"],
+    "member.updateSelf": [
+        "Request edits to my profile",
+        "Demander des modifications de mon profil",
+    ],
+    "member.approve": ["Approve my team’s profile edits", "Approuver les profils de mon équipe"],
+    "event.view": ["See events", "Voir les événements"],
+    "event.create": ["Publish events", "Publier des événements"],
+    "event.update": ["Edit events", "Modifier les événements"],
+    "event.updateLocation": ["Change event location", "Changer le lieu"],
+    "event.delete": ["Delete events", "Supprimer des événements"],
+    "event.propose": ["Request new events", "Demander des événements"],
+    "event.approve": ["Approve event requests", "Approuver les demandes d’événements"],
+    "event.announce": ["Schedule announcements", "Planifier les annonces"],
+    "registration.manage": ["Manage registrations", "Gérer les inscriptions"],
+    "resource.view": ["See resources", "Voir les ressources"],
+    "resource.create": ["Publish resources", "Publier des ressources"],
+    "resource.update": ["Edit resources", "Modifier les ressources"],
+    "resource.delete": ["Delete resources", "Supprimer des ressources"],
+    "resource.propose": ["Request new resources", "Demander des ressources"],
+    "resource.approve": ["Approve resource requests", "Approuver les ressources"],
+    "permission.grant": ["Grant permissions", "Accorder des permissions"],
+    "audit.view": ["Read the audit log", "Lire le journal d’audit"],
+};
+export const actionLabel = (action: string, l: Locale) =>
+    ACTION_LABEL[action]?.[l === "fr" ? 1 : 0] ?? action;
 
 export function relative(iso: string | null, l: Locale, now = Date.now()): string {
     if (!iso) return "—";

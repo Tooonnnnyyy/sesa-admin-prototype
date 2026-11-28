@@ -8,7 +8,7 @@
  * [PROTOCOL]: Update this header on change, then check CLAUDE.md
  */
 import { ExternalLink, GitPullRequest, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bars, ChartFrame, Columns, Meter } from "@/components/charts";
 import { useNav } from "@/components/nav";
 import { Avatar, Badge, Btn, Empty, Status } from "@/components/ui";
@@ -40,6 +40,10 @@ const VERBS: Record<string, [string, string]> = {
     "changeRequest.reject": ["rejected", "a refusé"],
     "changeRequest.comment": ["commented on", "a commenté"],
     "changeRequest.withdraw": ["withdrew", "a retiré"],
+    "changeRequest.draft": ["saved a draft of", "a enregistré un brouillon de"],
+    "changeRequest.submit": ["resubmitted", "a soumis de nouveau"],
+    "changeRequest.conflict": ["hit a conflict on", "a rencontré un conflit sur"],
+    "discord.sync": ["synced to Discord", "a synchronisé avec Discord"],
     "event.create": ["created", "a créé"],
     "event.update": ["updated", "a modifié"],
     "event.updateLocation": ["moved", "a déplacé"],
@@ -224,10 +228,16 @@ export function crTitle(cr: ChangeRequest, data: Data): string {
     return p.name || "—";
 }
 
-function RequestList({ rows }: { rows: ChangeRequest[] }) {
+function RequestList({
+    rows,
+    empty,
+}: {
+    rows: ChangeRequest[];
+    empty: "noPending" | "noRequests";
+}) {
     const { data, t, prefs, memberName, now } = useStore();
     const { go } = useNav();
-    if (!rows.length) return <Empty>{t("noPending")}</Empty>;
+    if (!rows.length) return <Empty>{t(empty)}</Empty>;
     return (
         <ul className="req-list">
             {rows.slice(0, 6).map(cr => {
@@ -278,12 +288,17 @@ function Approvals() {
                     : undefined,
             ),
     );
-    return <RequestList rows={rows} />;
+    return <RequestList rows={rows} empty="noPending" />;
 }
 
 function MyRequests() {
     const { data, me } = useStore();
-    return <RequestList rows={data.changeRequests.filter(c => c.requesterId === me?.id)} />;
+    return (
+        <RequestList
+            rows={data.changeRequests.filter(c => c.requesterId === me?.id)}
+            empty="noRequests"
+        />
+    );
 }
 
 function Upcoming() {
@@ -372,19 +387,19 @@ function Schedule() {
                 return (
                     <li key={e.id}>
                         <button type="button" onClick={() => go(`/events/${e.id}/schedule`)}>
+                            <strong>{e.i18n[prefs.locale].title}</strong>
+                            <Status value={st} label={t(st)} />
                             <time>
                                 {e.goLiveAt
                                     ? `${dateFmt(e.goLiveAt, prefs.locale)} · ${timeFmt(e.goLiveAt, prefs.locale)}`
                                     : "—"}
                             </time>
-                            <strong>{e.i18n[prefs.locale].title}</strong>
                             <span className="channels">
                                 {e.channels.website && <Badge>{t("website")}</Badge>}
                                 {e.channels.discord && (
                                     <Badge>#{data.integrations.discord.announceChannel}</Badge>
                                 )}
                             </span>
-                            <Status value={st} label={t(st)} />
                         </button>
                     </li>
                 );
@@ -431,12 +446,21 @@ function TeamSize() {
 }
 
 type Gh = typeof GITHUB_SNAPSHOT;
+/** One fetch per repo per 5 minutes across widget remounts: unauthenticated GitHub allows 60/h. */
+let ghCache: { repo: string; at: number; gh: Gh } | null = null;
+const GH_TTL = 5 * 60_000;
+
 function GitHub() {
     const { data, t, prefs, now, markGithubSynced } = useStore();
     const repo = data.integrations.github.repo;
-    const [gh, setGh] = useState<Gh>(GITHUB_SNAPSHOT);
-    const [live, setLive] = useState(false);
+    const fresh = ghCache?.repo === repo && Date.now() - ghCache.at < GH_TTL ? ghCache : null;
+    const [gh, setGh] = useState<Gh>(fresh?.gh ?? GITHUB_SNAPSHOT);
+    const [live, setLive] = useState(!!fresh);
     const [busy, setBusy] = useState(false);
+    // Store actions are recreated every render; a ref keeps `sync` stable so the mount
+    // effect runs once instead of re-fetching on every store write (the old flashing loop).
+    const markRef = useRef(markGithubSynced);
+    markRef.current = markGithubSynced;
     const sync = useCallback(async () => {
         setBusy(true);
         try {
@@ -448,7 +472,7 @@ function GitHub() {
                     r.ok ? r.json() : Promise.reject(),
                 ),
             ]);
-            setGh({
+            const next: Gh = {
                 pulls: p.map(
                     (x: {
                         number: number;
@@ -479,17 +503,20 @@ function GitHub() {
                         date: x.commit.author.date.slice(0, 10),
                     }),
                 ),
-            });
+            };
+            ghCache = { repo, at: Date.now(), gh: next };
+            setGh(next);
             setLive(true);
-            markGithubSynced();
+            markRef.current();
         } catch {
             setLive(false);
         }
         setBusy(false);
-    }, [repo, markGithubSynced]);
+    }, [repo]);
     useEffect(() => {
+        if (ghCache?.repo === repo && Date.now() - ghCache.at < GH_TTL) return;
         void sync();
-    }, [sync]);
+    }, [sync, repo]);
     const open = gh.pulls.filter(p => p.state === "open").length;
     const merged = gh.pulls.filter(p => p.state === "merged").length;
     return (

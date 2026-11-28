@@ -2,13 +2,14 @@
 /**
  * [INPUT]: depends on useStore; useNav; ui kit; ROLE_DEFAULTS/actionsFor from @/lib/permissions;
  *          ACTIONS/DISCORD_CHANNELS from @/lib/options; AuditRow helpers from ./widgets.
- * [OUTPUT]: Settings with level-2 tabs: General, Roles & permissions, Integrations, Audit log, Data.
+ * [OUTPUT]: Settings with level-2 tabs: General, Roles & permissions, Integrations, Audit log, Data;
+ *           each member sees only the tabs settingsTabsFor() allows (General for most teams).
  * [POS]: the system section. Permissions mirror upstream member_permissions (extra grants on top of
  *        team defaults); Integrations hold the Discord bot and GitHub repo; Audit log lists every
  *        audit_log row with its Discord delivery state.
  * [PROTOCOL]: Update this header on change, then check CLAUDE.md
  */
-import { Download, RotateCcw, Trash2 } from "lucide-react";
+import { Check, Download, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useNav } from "@/components/nav";
 import {
@@ -23,29 +24,32 @@ import {
     Tabs,
     TextInput,
 } from "@/components/ui";
-import { dateTimeFmt } from "@/lib/i18n";
+import { actionLabel, dateTimeFmt } from "@/lib/i18n";
 import { encode } from "@/lib/model";
 import { ACTIONS, type Action, DISCORD_CHANNELS } from "@/lib/options";
-import { actionsFor, ROLE_DEFAULTS } from "@/lib/permissions";
+import { actionsFor, ROLE_DEFAULTS, settingsTabsFor } from "@/lib/permissions";
 import { useStore } from "@/lib/store";
 import { verb } from "./widgets";
 
-const TABS = ["general", "permissions", "integrations", "audit", "data"] as const;
-
-export function Settings({ tab }: { tab: string }) {
-    const { t } = useStore();
+export function Settings({ tab: requested }: { tab: string }) {
+    const { t, me, data } = useStore();
     const { go } = useNav();
+    // Department scope: technical tabs exist only for the teams that use them.
+    const TABS = settingsTabsFor(me, data.grants);
+    const tab = (TABS as string[]).includes(requested) ? requested : "general";
     return (
         <div className="page">
             <div className="page-head">
                 <h1>{t("settings")}</h1>
             </div>
-            <Tabs
-                label={t("settings")}
-                items={TABS.map(k => ({ key: k, label: t(k) }))}
-                value={tab}
-                onChange={k => go(k === "general" ? "/settings" : `/settings/${k}`)}
-            />
+            {TABS.length > 1 && (
+                <Tabs
+                    label={t("settings")}
+                    items={TABS.map(k => ({ key: k, label: t(k) }))}
+                    value={tab}
+                    onChange={k => go(k === "general" ? "/settings" : `/settings/${k}`)}
+                />
+            )}
             {tab === "permissions" ? (
                 <Permissions />
             ) : tab === "integrations" ? (
@@ -97,12 +101,14 @@ function General() {
                     </Field>
                 </div>
             </Panel>
-            <Panel title={me.name}>
-                <div className="perm-chips">
+            <Panel title={t("youCan")}>
+                <ul className="can-list">
                     {mine.map(a => (
-                        <code key={a}>{a}</code>
+                        <li key={a}>
+                            <Check size={13} aria-hidden="true" /> {actionLabel(a, prefs.locale)}
+                        </li>
                     ))}
-                </div>
+                </ul>
             </Panel>
         </div>
     );
@@ -147,9 +153,7 @@ function Permissions() {
                         <tbody>
                             {ACTIONS.map(a => (
                                 <tr key={a}>
-                                    <th>
-                                        <code>{a}</code>
-                                    </th>
+                                    <th title={a}>{actionLabel(a, prefs.locale)}</th>
                                     <td className="yes">●</td>
                                     {teams.flatMap(team =>
                                         (["lead", "member"] as const).map(r => {
@@ -194,7 +198,7 @@ function Permissions() {
                             aria-label={t("action")}
                             value={action}
                             onChange={v => setAction(v as Action)}
-                            options={ACTIONS.map(a => [a, a])}
+                            options={ACTIONS.map(a => [a, actionLabel(a, prefs.locale)])}
                         />
                         <Btn type="submit" variant="primary">
                             {t("grant")}
@@ -208,7 +212,7 @@ function Permissions() {
                             <li key={`${g.memberId}${g.action}`}>
                                 <Avatar src={m?.imageUrl} name={memberName(g.memberId)} size={22} />
                                 <strong>{memberName(g.memberId)}</strong>
-                                <code>{g.action}</code>
+                                <span>{actionLabel(g.action, prefs.locale)}</span>
                                 <small className="muted">
                                     {memberName(g.grantedById)} ·{" "}
                                     {dateTimeFmt(g.grantedAt, prefs.locale)}
@@ -361,9 +365,7 @@ function Audit() {
                     <div key={a.id} className="tr">
                         <span className="muted">{dateTimeFmt(a.createdAt, prefs.locale)}</span>
                         <span>{memberName(a.actorId)}</span>
-                        <span>
-                            {verb(a.action, prefs.locale)} <code>{a.action}</code>
-                        </span>
+                        <span>{verb(a.action, prefs.locale)}</span>
                         <span>{a.label}</span>
                         <span>
                             {a.discordDeliveredAt ? (

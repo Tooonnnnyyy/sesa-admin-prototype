@@ -6,11 +6,11 @@ Static-export Next.js client app. Hash routing, one React store, localStorage pe
 ## src/lib — domain (pure TS, tested)
 - options.ts: fixed option lists, ACTIONS, Discord channels, categorical color slots; copy of upstream options/permissions lists.
 - types.ts: entity, change-request, grant, audit, dashboard and persisted Data types.
-- permissions.ts: can(), actionsFor(), writeMode(), canReview(), canDecide() (no self-review); proposed team/role defaults.
+- permissions.ts: can(), actionsFor(), writeMode(), canReview(), canDecide() (no self-review), settingsTabsFor()/widgetsFor() (department scope); proposed team/role defaults.
 - model.ts: event status, validators, diff/applyPayload/project/hasConflict for change requests, factories, encode/decode (migrates withdrawn → draft), CSV, weekly stats.
 - seed.ts: fixtures from the live site plus sample requests, registrations and audit rows; GitHub snapshot.
 - widgets.ts: widget catalog and default layout per team.
-- i18n.ts: EN/FR interface copy, label(), date/relative formatters.
+- i18n.ts: EN/FR interface copy, label(), actionLabel() (plain permission names), date/relative formatters.
 - router.ts: hash router with in-app back stack.
 - store.tsx: StoreProvider/useStore; every mutation writes one audit row; announcement scheduler; request actions (save draft, updateRequest, withdraw, review → live/conflict/syncFailed, retrySync).
 - model.test.ts: node:test suite for model, permissions and seed.
