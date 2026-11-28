@@ -1,7 +1,7 @@
 {
-    "version": "0.2.0",
+    "version": "0.3.0",
     "status": "review",
-    "updated": "2026-11-27",
+    "updated": "2026-11-28",
     "repository": "Tooonnnnyyy/sesa-admin-prototype",
     "visibility": "private",
     "upstream": "uOttawaSESA/sesa-website",
@@ -281,5 +281,30 @@
             "id": "66:1728",
             "name": "07 Team"
         }
-    ]
+    ],
+    "reviewFlow437": {
+        "issue": "https://github.com/uOttawaSESA/sesa-website/issues/437",
+        "page": "https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=69-1121",
+        "memberPrototype": "https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=69-1183&starting-point-node-id=69%3A1183&scaling=scale-down",
+        "approverPrototype": "https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=70-1421&starting-point-node-id=70%3A1421&scaling=scale-down",
+        "screens": {
+            "M1 My requests": "69:1183",
+            "M2 Edit modal · Rejected": "69:1290",
+            "M3 Discard changes": "69:1477",
+            "A1 Review queue": "70:1421",
+            "A2 Review modal": "70:1536",
+            "A3 Own request · read-only": "70:1699",
+            "A4 Reject dialog": "70:1856",
+            "A5 Approve dialog": "70:2037",
+            "A6 Conflict · stays pending": "70:2217",
+            "A7 Approved · live": "70:2387",
+            "A8 Approved · sync failed": "70:2497"
+        },
+        "components": {
+            "v2 / Banner": "68:1508",
+            "v2 / Toast": "68:1523",
+            "v2 / Toggle": "68:1532",
+            "v2 / Field": "68:1548"
+        }
+    }
 }

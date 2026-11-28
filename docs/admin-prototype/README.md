@@ -2,6 +2,7 @@
 
 Private development workspace. Review the functional web demo or the personal Figma file.
 
+- Review flow #437 (Figma): [editable page](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=69-1121) · [member click-through](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=69-1183&starting-point-node-id=69%3A1183&scaling=scale-down) · [approver click-through](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=70-1421&starting-point-node-id=70%3A1421&scaling=scale-down)
 - [UX flow chart (FigJam)](https://www.figma.com/board/SWY3BVxAiu1uhGOGXg9Tyv) · [UX flows in repo](FLOWS.md)
 - [Open shareable web preview (v2, no login)](https://sesa-admin-preview.vercel.app)
 - [Figma v2 click-through](https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=64-1135&starting-point-node-id=64%3A1135&scaling=scale-down) · [v2 editable page](https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB?node-id=63-1121)

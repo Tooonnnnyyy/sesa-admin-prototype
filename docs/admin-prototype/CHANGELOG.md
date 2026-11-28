@@ -8,6 +8,7 @@
 - **Review modal** over the queue: current vs proposed diff with highlights, requester and timestamp, comments. Own requests are read-only ("A co-director decides it").
 - **Reject dialog** requires a note. **Approve dialog** has Sync to Discord (events, profiles). Toasts: Approved · live, Conflict · stays pending, Discord sync failed · Retry.
 - Conflict check: update requests store the record's `base` values at submit time.
+- Figma page "06 · Review flow (#437)": 11 editable screens in Member and Approver sections (M1–M3, A1–A8) with 23 prototype links. New components: Banner, Toast, Toggle, Field; Status gains Draft; Button gains Danger and Ghost.
 - Seeds cover every status (Yanis Siani: Draft, Pending, Rejected, Approved), a stale request (Hack the Hill) and a reviewer's own request (Sophia Hopkins).
 
 ## 0.2.0 — 2026-11-27 · Team feedback round
