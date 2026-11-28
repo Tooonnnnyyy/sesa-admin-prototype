@@ -1,5 +1,5 @@
 {
-    "version": "0.3.0",
+    "version": "0.3.1",
     "status": "review",
     "updated": "2026-11-28",
     "repository": "Tooonnnnyyy/sesa-admin-prototype",
@@ -306,5 +306,16 @@
             "v2 / Toggle": "68:1532",
             "v2 / Field": "68:1548"
         }
-    }
+    },
+    "v2ScreensAdded": {
+        "08 Event · Schedule": "74:1492",
+        "09 Event · New": "74:1610",
+        "10 Dashboard · Development": "74:1774",
+        "11 Settings · General": "74:1912",
+        "12 Settings · Roles & permissions": "74:2009",
+        "13 Settings · Integrations": "74:2348",
+        "14 Member profile · Edit": "74:2468",
+        "15 Command palette": "74:2602"
+    },
+    "figmaMedia": "Event images and team photos uploaded from sesa-aegl.ca and the public team_images bucket; event images use FIT (whole image visible), avatars use FILL (circle crop)."
 }

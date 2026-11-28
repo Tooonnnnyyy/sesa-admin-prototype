@@ -6,6 +6,7 @@
 - Plain language: permission codes such as `event.propose` are replaced by names such as "Request new events".
 - Fixed: the GitHub widget re-fetched on every render (flashing Sync button, GitHub rate limit). It now fetches once per 5 minutes; Sync refreshes on demand.
 - Images keep their full frame: event images, thumbnails and previews use contain-fit on a neutral backdrop, so no part of an image is cropped. Avatars stay circular.
+- Figma page 05 gains 8 screens (event schedule, new event, Development dashboard, Settings General / Roles & permissions / Integrations, member profile edit, command palette) with 86 nav and in-screen links; Settings is linked from every sidebar and follows the department scope. Real event images (fit, never cropped) and team photos replace grey placeholders on pages 05 and 06.
 - Fixed phone layout: forms and member pages no longer scroll sideways; the top bar shows the current page only; the announcement schedule no longer clips status badges.
 
 ## 0.3.0 — 2026-11-28 · Review flow (uOttawaSESA/sesa-website#437)
