@@ -10,7 +10,9 @@
 import { EVENT_TYPES, RESOURCE_TIERS } from "./options.ts";
 import type { Data, Member, Resource, SesaEvent, Team } from "./types.ts";
 
-export const STORAGE_KEY = "sesa-admin-v2";
+/** Bump with each shared preview release: reviewers' browsers drop old demo data and load the
+ *  new seed on refresh, so everyone sees the same state. Prefs (account, language) survive. */
+export const STORAGE_KEY = "sesa-admin-2026-11-28-437";
 export const PREFS_KEY = "sesa-admin-prefs";
 export const uid = () =>
     typeof crypto !== "undefined" && "randomUUID" in crypto

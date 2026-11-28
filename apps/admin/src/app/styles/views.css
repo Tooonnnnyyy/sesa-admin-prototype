@@ -896,3 +896,11 @@
 .req-list button > :last-child {
     flex: none;
 }
+
+/* rejected request rows carry the reviewer's note (flow chart: Rejected + note → My requests) */
+.req-main .row-note {
+    overflow: hidden;
+    color: var(--tone-critical);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

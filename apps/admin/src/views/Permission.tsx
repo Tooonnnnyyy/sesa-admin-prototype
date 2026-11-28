@@ -246,6 +246,12 @@ function RequestRows({
                                         ? relative(cr.resolvedAt ?? cr.createdAt, prefs.locale, now)
                                         : `${memberName(cr.requesterId)} · ${relative(cr.resolvedAt ?? cr.createdAt, prefs.locale, now)}`}
                                 </small>
+
+                                {own && cr.status === "rejected" && cr.reviewNote && (
+                                    <small className="row-note">
+                                        {memberName(cr.reviewerId)}: {cr.reviewNote}
+                                    </small>
+                                )}
                             </span>
                             {cr.comments.length > 0 && (
                                 <span className="muted icon-count">

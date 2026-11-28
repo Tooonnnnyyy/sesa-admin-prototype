@@ -116,8 +116,8 @@ const D = {
     editRequest: ["Edit request", "Modifier la demande"],
     reviewRequest: ["Review request", "Examiner la demande"],
     needsCodirector: [
-        "Your own request. A co-director decides it.",
-        "Votre demande. Une codirection la traite.",
+        "Needs co-director · you can’t decide your own request",
+        "Codirection requise · vous ne pouvez pas traiter votre propre demande",
     ],
     conflictBanner: [
         "The record changed after this request was sent.",
