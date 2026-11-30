@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "admin", "runtimeExecutable": "corepack", "runtimeArgs": ["pnpm", "--filter", "admin", "dev"], "port": 3100 }
+  ]
+}
