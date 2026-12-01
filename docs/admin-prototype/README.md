@@ -19,8 +19,22 @@ Design and working prototype for the SESA admin panel. Frontend and design only:
 **Try it:** open the live prototype, choose *Continue with Discord*, then pick an account.
 Yanis Siani (Events) shows the member side of #437: Draft, Pending, Approved and Rejected requests.
 Sophia Hopkins (Communications lead) shows the review queue, including her own read-only request.
-Mehdi Semmar and Rayen Ben Tamarzizt show the Development and Co-Director views.
-Demo data lives in your browser; a new release resets it on refresh.
+Adam Thompson-Sharpe (Development lead) shows the Development dashboard; Rayen Ben Tamarzizt shows the Co-Director view; Mehdi Semmar (Events lead) can change locations directly.
+Demo data lives in your browser. Settings › Data › Reset restores the sample data.
+
+**Give feedback:** comment on the exact Figma frame (any Figma account can comment; a uOttawa education account works), or open an issue on this repo with the screen URL, what you expected and the change you want. See [REVIEW.md](REVIEW.md).
+
+**Run the source:**
+
+```bash
+corepack enable
+pnpm install
+pnpm --filter admin dev        # http://127.0.0.1:3100, no .env needed
+pnpm --filter admin test       # domain tests (node:test)
+pnpm --filter admin build      # static export to apps/admin/out
+```
+
+The admin app lives in [apps/admin](../../apps/admin); its file map is [apps/admin/CLAUDE.md](../../apps/admin/CLAUDE.md).
 
 **Review flow (#437):** implemented exactly as the issue's flow chart. See [FLOWS.md §2b](FLOWS.md).
 
@@ -46,22 +60,22 @@ The SESA Mood Board and Inspiration, Brand Kit Inspiration, existing terminal lo
 ## Review loop
 
 1. Tony checks the current prototype.
-2. Confirm the personal Figma file allows intended members to view and comment; verify with a separate member account.
-3. Send the prototype URL manually to the team. This work did not send messages to members.
+2. The Figma file opens for anyone with the link (checked logged out); commenting needs a Figma login.
+3. Tony shares the repo, preview and Figma links with the team.
 4. Collect one actionable comment/issue per screen and theme. Include viewport, expected behavior and proposed acceptance criterion.
 5. Revise the same Figma file so review links stay stable. Record changes in CHANGELOG.md.
 6. Build only the approved scope, then prepare an upstream SESA PR.
 
 ## Repository relationship
 
-This is an independent **private** repository with a preserved baseline of `uOttawaSESA/sesa-website` at `63f38dbb42a7eb2ba77b3ed24b70e9e4d2f8698d`. It is not a GitHub fork. Upstream remains the integration target. Your private remote is named `tony`; the SESA remote is currently `origin`, and the default push remote is `tony`.
+This is a **public** repository (default branch `feat/admin-v2-feedback`) built on a preserved baseline of `uOttawaSESA/sesa-website` at `63f38dbb42a7eb2ba77b3ed24b70e9e4d2f8698d`. It is not a GitHub fork; upstream stays the integration target. The remote `tony` is this repository; `origin` is SESA's.
 
-A private independent repository cannot directly serve as a fork-network PR head. When the team approves the work, port the reviewed files to a clean branch based on current upstream/main and push that feature branch to an authorized PR source. The owner decides the final source location at that time. Do not publish this private history just to make a PR.
+When the team approves the design, port `apps/admin` and the reviewed docs to a clean branch on current upstream `main` and open a PR there. Backend work stays in the upstream issues (#431 auth, #434 uploads, #435 permission engine, #436 Discord bot).
 
 ## 中文
 
-私有仓库用于后续开发和反馈跟踪；成员可通过 web preview 或个人 team 下的 Figma 链接审阅 UI；web demo 的修改仅保存在各自浏览器。设计并未接入真实数据库。团队确认范围后，在最新组织主分支上准备干净 feature branch，再向 SESA 提 PR；私有说明和个人 workflow 不随 PR 提交。
+公开仓库，默认分支 `feat/admin-v2-feedback`。成员可以用三种方式参与：在线预览、在 Figma 对应画面上评论，或者 clone 源码在本地跑（命令见上方 Run the source）。在线预览里的修改只存在各自的浏览器里，没有接真实数据库。团队确认设计后，在最新的组织 main 分支上建一个干净的分支，再向 SESA 提 PR。
 
 ## Preview updates
 
-Build `corepack pnpm --filter admin build`, copy only apps/admin/out to an isolated temporary folder, use a static Vercel config (`framework: null`, no build command), and deploy to the personal project `tony-7d93/sesa-admin-preview`. Never deploy the monorepo root or copy any .env files. The stable review URL stays the same.
+Build `pnpm --filter admin build`, copy only apps/admin/out to an isolated temporary folder, use a static Vercel config (`framework: null`, no build command), and deploy to the personal project `tony-7d93/sesa-admin-preview`. Never deploy the monorepo root or copy any .env files. The stable review URL stays the same.

@@ -1,5 +1,20 @@
 # Design changelog
 
+## 0.3.2 — 2026-11-30 · #437 audit pass
+
+Four independent reviews (flow chart, code logic, heuristic UX, share-readiness) found 78 items; this release fixes the ones that affect the review flow.
+
+- Two open tabs no longer overwrite each other's saves.
+- Approve changes the record by the request only; Sync to Discord starts at the requester's choice.
+- A failed Discord post stays on the request ("Not posted to Discord") with Retry in the review modal, not only in an 8-second toast. The approve dialog warns when Discord is offline.
+- The diff shows values exactly as typed (no capitalised URLs or translated text). Decided requests compare Before vs Proposed. Conflicts name the moved field and show "When requested: …"; the approve dialog warns before a doomed approval; queue rows show a Conflict badge.
+- Save draft keeps the reviewer's note. Requesters can delete a Draft; an untouched new request cannot be saved as an empty draft.
+- Browser Back and closing the tab ask before dropping unsaved edits; Esc asks before dropping a typed comment.
+- History is scoped to own, reviewable or audit-access requests. Counts and badges show only requests you can decide.
+- Closing a request returns to the tab (and filter) it came from, without jumping to the top.
+- Fixed the dashboard "Registrations per week" chart and the date fields overlapping at 1024px. Form errors are full sentences in EN and FR.
+- Docs: repo is public; run commands; REVIEW.md rewritten for v2; FLOWS §6 adds decisions 9–14 from the team's Discord feedback.
+
 ## 0.3.1 — 2026-11-28 · Department scope and QA pass
 
 - Each department sees its own tools. Settings shows General to everyone; Roles & permissions to Co-Directors; Integrations and Data to Development and Co-Directors; Audit log to members with audit access. Dashboard widgets and ⌘K follow the same rules (GitHub only for Development and Co-Directors).

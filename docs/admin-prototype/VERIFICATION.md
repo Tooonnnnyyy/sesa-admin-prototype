@@ -1,4 +1,15 @@
-# Verification — 2026-11-13
+# Verification
+
+## v2 — 2026-11-30
+
+- Four independent audits of the #437 flow (flow chart vs app and Figma, code logic, heuristic UX on desktop and 375 px, share-readiness). Results drove release 0.3.2.
+- App: TypeScript 0 errors; 13/13 domain tests pass; Biome 0 errors; Next.js static build passes; `scripts/check-admin-design.mjs` passes.
+- Browser-checked on localhost (EN/FR, Light/Dark, 1024 px and 375 px): conflict detail and warning, Discord-offline approve → "Not posted to Discord" in History → Retry clears it, Before/Proposed diff on decided requests, reviewer's note kept after Save draft, Delete draft, browser Back guard, comment discard guard, dashboard column chart. No console errors.
+- Cross-tab: a `storage` event from another tab is adopted before the next save.
+- Repo is public; the Figma design and prototype links open logged out (view only; comments need a Figma login).
+- Not confirmed: real backend auth, permissions, uploads and the Discord bot (upstream #431, #434–#436).
+
+## v1 — 2026-11-13
 
 ## Confirmed
 
@@ -38,5 +49,5 @@ Run `node scripts/check-admin-design.mjs` from repo root. It checks theme parity
 - URL: https://sesa-admin-preview.vercel.app
 - Vercel project: tony-7d93/sesa-admin-preview. Isolated static-output deployment; no Git integration or production environment variables.
 - Deployed with the owner's explicit shareable-preview request. Anonymous HTTP returned 200. Repository remains PRIVATE.
-- Only compiled static assets were uploaded. A private build is not a database-backed admin; edits remain browser-local.
+- Only compiled static assets were uploaded. The preview build is not a database-backed admin; edits remain browser-local.
 - Additional testing was stopped at owner request; first-iteration feedback is the next step.

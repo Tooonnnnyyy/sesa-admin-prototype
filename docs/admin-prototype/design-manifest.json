@@ -3,7 +3,7 @@
     "status": "review",
     "updated": "2026-11-28",
     "repository": "Tooonnnnyyy/sesa-admin-prototype",
-    "visibility": "private",
+    "visibility": "public",
     "upstream": "uOttawaSESA/sesa-website",
     "upstreamBase": "63f38dbb42a7eb2ba77b3ed24b70e9e4d2f8698d",
     "figma": {
@@ -11,7 +11,7 @@
         "designUrl": "https://www.figma.com/design/kasjCG1BmPLoU2RkCcTFMB",
         "prototypeUrl": "https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=8-2&starting-point-node-id=8%3A2&scaling=scale-down",
         "ownerPlan": "jbi092's team",
-        "memberViewAccess": "unverified",
+        "memberViewAccess": "anyone with the link (verified logged out 2026-11-30)",
         "v2PrototypeUrl": "https://www.figma.com/proto/kasjCG1BmPLoU2RkCcTFMB?node-id=64-1135&starting-point-node-id=64%3A1135&scaling=scale-down",
         "flowBoardUrl": "https://www.figma.com/board/SWY3BVxAiu1uhGOGXg9Tyv"
     },

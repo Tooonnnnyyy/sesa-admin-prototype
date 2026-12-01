@@ -14,7 +14,7 @@ const css = await readFile(
     new URL("../packages/ui/src/styles/admin-tokens.css", import.meta.url),
     "utf8",
 );
-assert.equal(manifest.visibility, "private");
+assert.equal(manifest.visibility, "public");
 assert.equal(manifest.figma.fileKey, "kasjCG1BmPLoU2RkCcTFMB");
 assert.equal(new Set(manifest.screens.map(s => s.id)).size, manifest.screens.length);
 assert.deepEqual(Object.keys(tokens.themes.dark).sort(), Object.keys(tokens.themes.light).sort());
@@ -39,5 +39,5 @@ for (const path of [
     await access(new URL(`../docs/admin-prototype/${path}`, import.meta.url));
 }
 console.log(
-    `PASS: private design manifest, ${manifest.screens.length} unique frames, theme parity, token ranges, CSS selectors and handoff files.`,
+    `PASS: design manifest, ${manifest.screens.length} unique frames, theme parity, token ranges, CSS selectors and handoff files.`,
 );

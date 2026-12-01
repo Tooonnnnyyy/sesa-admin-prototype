@@ -1,13 +1,17 @@
-name: Admin design package
+name: Admin prototype
 on:
   push:
-    branches: [review/admin-prototype]
+    branches: [feat/admin-v2-feedback]
     paths:
       - docs/admin-prototype/**
       - apps/admin/**
-      - packages/ui/src/styles/admin-tokens.css
+      - packages/ui/**
       - scripts/check-admin-design.mjs
       - .github/workflows/admin-design-check.yml
+  pull_request:
+    paths:
+      - apps/admin/**
+      - docs/admin-prototype/**
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +20,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter admin test
+      - run: pnpm --filter admin exec tsc --noEmit
+      - run: pnpm --filter admin build
       - run: node scripts/check-admin-design.mjs

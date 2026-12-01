@@ -98,10 +98,13 @@ flowchart TB
 Rules behind the flow:
 
 - **Draft** is saved without validation. **Submit for review** validates (EN and FR) and moves to Pending.
-- **Withdraw** moves Pending back to Draft. A resubmitted Rejected request keeps the old note in its comment thread.
+- **Withdraw** moves Pending back to Draft. **Save draft** on a Rejected request keeps the reviewer's note on screen; **Submit** moves the note into the comment thread. Only the requester can **Delete draft**.
 - **No self-review.** A reviewer sees their own request read-only; a co-director decides it.
 - **Conflict.** An update request stores `base`, the record's values for the changed fields at submit time. Approve compares `base` with the live record; any difference stops the approval and the request stays Pending. The requester edits and resubmits (new `base`), or the reviewer rejects.
-- **Sync to Discord.** Events set `channels.discord`; profiles post a member sync. With the bot offline the approval still applies and the toast offers Retry.
+- **Approve changes the record by the payload only.** The Sync to Discord toggle starts at the requester's channel choice and only decides whether the bot posts now.
+- **Discord offline.** The approval still applies. The request keeps `sync_failed_at`, shows "Not posted to Discord" in History, and the approver can Retry from the review modal after the bot reconnects.
+- **History** shows the viewer's own requests, requests they review, or everything with `audit.view`. Decided requests compare the submitted `base` with the proposed values.
+- **Unsaved edits** survive in-app links, browser Back and tab close until the user confirms.
 
 ## 3. Event status (industry-standard lifecycle)
 
@@ -148,6 +151,7 @@ members' changes after the previous sign-in.
 
 ```mermaid
 sequenceDiagram
+    %% Pending decision 9: the bot reading audit_log may be replaced by direct posts.
     participant M as Member
     participant P as Admin panel
     participant DB as Postgres (audit_log)
@@ -172,5 +176,11 @@ sequenceDiagram
 6. **Draft status (#437).** Upstream `change_request_status` is pending/approved/rejected/withdrawn. The flow needs `draft`; Withdraw returns to Draft, so `withdrawn` is no longer used.
 7. **Conflict check (#437).** Proposed `change_requests.base jsonb`: the record's values for the payload fields at submit time. Approve compares it with the live row in the same transaction.
 8. **Self-review (#437).** `can()` needs the request's `requester_id`: nobody decides their own request.
+9. **Audit log vs Discord (Jeff, 2026-11-17).** Keep `audit_log` (History and Activity read it) with a 7-day retention job, or let the bot post directly and drop the table. Owner: #436.
+10. **Permission identifiers as a TS enum** in the shared package. The prototype's string union maps 1:1. Owner: #435.
+11. **Where `can()` lives.** Permission and requester checks move into the auth package, not `api/admin`. Owner: #431 / #435.
+12. **Undo applied changes (Asad, 2026-10-02).** The prototype covers diff before approve and Withdraw. Reverting an applied change would create a reverse change request (base = current, payload = previous). Decide if v1 needs it.
+13. **Sync failure column.** Proposed `change_requests.sync_failed_at timestamptz` so a failed Discord post survives and can be retried.
+14. **Figma home.** After approval, copy page 05 and its components into the SESA org admin file (or move the file into the org) to close #437.
 
 [PROTOCOL]: Update this header on change, then check CLAUDE.md
