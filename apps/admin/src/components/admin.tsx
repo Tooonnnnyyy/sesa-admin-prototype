@@ -7,7 +7,7 @@
  *        /permission/:id[/edit] and /permission/new map to a modal over PermissionPage.
  * [PROTOCOL]: Update this header on change, then check CLAUDE.md
  */
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type SettingsTab, settingsTabsFor } from "@/lib/permissions";
 import { parentOf, useHashRoute } from "@/lib/router";
 import { StoreProvider, useStore } from "@/lib/store";
@@ -35,9 +35,29 @@ export function Admin() {
 function App() {
     const store = useStore();
     const { ready, me, t, data, prefs } = store;
-    const route = useHashRoute();
     const dirty = useRef(false);
     const [confirmState, setConfirm] = useState<ConfirmState>(null);
+    // Browser Back / swipe-back with unsaved edits: keep the page and ask first.
+    const route = useHashRoute(next => {
+        if (!dirty.current) return false;
+        setConfirm({
+            title: t("leaveTitle"),
+            confirm: t("discard"),
+            danger: true,
+            action: () => {
+                dirty.current = false;
+                window.location.hash = next;
+            },
+        });
+        return true;
+    });
+    useEffect(() => {
+        const onUnload = (e: BeforeUnloadEvent) => {
+            if (dirty.current) e.preventDefault();
+        };
+        window.addEventListener("beforeunload", onUnload);
+        return () => window.removeEventListener("beforeunload", onUnload);
+    }, []);
     const [toast, setToast] = useState<ToastState>(null);
     const toastTimer = useRef<number | undefined>(undefined);
 

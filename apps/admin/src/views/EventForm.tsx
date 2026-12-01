@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNav } from "@/components/nav";
 import { Area, Btn, Check2, Field, Panel, Select, Tabs, TextInput } from "@/components/ui";
 import { label, type T } from "@/lib/i18n";
-import { blankEvent, diff, type Errors, validateEvent } from "@/lib/model";
+import { blankEvent, diff, type Errors, safeUrl, validateEvent } from "@/lib/model";
 import { EVENT_TYPES } from "@/lib/options";
 import { useStore } from "@/lib/store";
 import type { SesaEvent } from "@/lib/types";
@@ -31,11 +31,11 @@ export function errorText(t: T, code?: string) {
     return (
         {
             required: t("required"),
-            url: "https://…",
-            afterStart: `${t("end")} > ${t("start")}`,
-            email: "name@example.org",
-            duplicate: "Duplicate",
-            invalid: "—",
+            url: t("errUrl"),
+            afterStart: t("errAfterStart"),
+            email: t("errEmail"),
+            duplicate: t("errDuplicate"),
+            invalid: t("errInvalid"),
         } as Record<string, string>
     )[code];
 }
@@ -277,7 +277,7 @@ export function EventFields({
                             />
                         )}
                     </Field>
-                    {draft.imageUrl && (
+                    {safeUrl(draft.imageUrl, true) && (
                         <img
                             className="form-preview"
                             src={draft.imageUrl}

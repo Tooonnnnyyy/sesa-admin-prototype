@@ -521,6 +521,8 @@
 }
 .diff th {
     width: 30%;
+    overflow-wrap: normal;
+    hyphens: auto;
     color: var(--sesa-muted);
     font:
         var(--fs-xs) ui-monospace,
@@ -872,7 +874,25 @@
 }
 .diff .old.moved {
     background: color-mix(in srgb, var(--tone-warn) 14%, transparent);
+    color: var(--sesa-text);
     text-decoration: none;
+}
+.diff .moved-icon {
+    margin-right: 4px;
+    color: var(--tone-warn);
+    vertical-align: -1px;
+}
+.diff .moved-note {
+    display: block;
+    margin-top: 2px;
+    color: var(--sesa-muted);
+    font-size: var(--fs-xs);
+}
+.banner-action {
+    justify-content: space-between;
+}
+.banner-action .btn {
+    flex: none;
 }
 .admin-dialog .banner {
     margin-bottom: 0;

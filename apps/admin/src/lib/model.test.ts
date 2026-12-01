@@ -172,13 +172,19 @@ test("review flow #437: nobody decides their own request; seed shows every statu
     ]);
 });
 
-test("decode migrates pre-#437 saves: withdrawn becomes draft, base defaults to null", () => {
+test("decode migrates pre-#437 saves: withdrawn becomes draft, base and syncFailedAt default to null", () => {
     const old = JSON.parse(encode(data));
     old.changeRequests[0].status = "withdrawn";
     delete old.changeRequests[0].base;
+    delete old.changeRequests[0].syncFailedAt;
     const next = decode(JSON.stringify(old));
     assert.equal(next.changeRequests[0]?.status, "draft");
     assert.equal(next.changeRequests[0]?.base, null);
+    assert.equal(next.changeRequests[0]?.syncFailedAt, null);
+});
+
+test("seeded requests carry no Discord sync failure", () => {
+    assert.ok(data.changeRequests.every(c => c.syncFailedAt === null));
 });
 
 test("department scope: technical tools stay with Development and Co-Directors", () => {

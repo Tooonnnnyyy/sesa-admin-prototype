@@ -181,7 +181,7 @@ function Changelog() {
 }
 
 function Kpis() {
-    const { data, t, now } = useStore();
+    const { data, t, now, me, canDecide } = useStore();
     const { go } = useNav();
     const upcoming = data.events.filter(e =>
         ["scheduled", "live", "ready"].includes(eventStatus(e, now)),
@@ -196,7 +196,9 @@ function Kpis() {
         [t("kpiRegs"), regs, "/events"],
         [
             t("kpiPending"),
-            data.changeRequests.filter(c => c.status === "pending").length,
+            data.changeRequests.filter(
+                c => c.status === "pending" && (canDecide(c) || c.requesterId === me?.id),
+            ).length,
             "/permission",
         ],
         [t("kpiMembers"), data.members.filter(m => !m.retiredAt).length, "/team"],
@@ -273,21 +275,8 @@ function RequestList({
 }
 
 function Approvals() {
-    const { data, canReview } = useStore();
-    const rows = data.changeRequests.filter(
-        c =>
-            c.status === "pending" &&
-            canReview(
-                c.entityType,
-                c.entityType === "member"
-                    ? {
-                          kind: "member",
-                          id: c.entityId ?? "",
-                          teamKey: data.members.find(m => m.id === c.entityId)?.teamKey ?? "",
-                      }
-                    : undefined,
-            ),
-    );
+    const { data, canDecide } = useStore();
+    const rows = data.changeRequests.filter(c => c.status === "pending" && canDecide(c));
     return <RequestList rows={rows} empty="noPending" />;
 }
 

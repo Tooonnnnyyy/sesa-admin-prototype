@@ -243,10 +243,12 @@ export function decode(raw: string): Data {
         !isObj(v.logins)
     )
         throw new Error("Unsupported saved data");
-    // Saves from before issue #437: "withdrawn" became "draft"; requests gained `base`.
+    // Saves from before issue #437: "withdrawn" became "draft"; requests gained `base`
+    // and `syncFailedAt`.
     for (const cr of v.changeRequests as Obj[]) {
         if (cr.status === "withdrawn") cr.status = "draft";
         if (!("base" in cr)) cr.base = null;
+        if (!("syncFailedAt" in cr)) cr.syncFailedAt = null;
     }
     return v as unknown as Data;
 }

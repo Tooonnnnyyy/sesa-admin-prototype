@@ -6,8 +6,12 @@
  * [POS]: the single state owner of apps/admin. Every mutation goes through commit(), which
  *        writes one audit row (Discord delivery stamped when the bot mirror is on) and persists
  *        to localStorage. Mirrors the upstream rule "audit row in the same transaction".
+ *        commit() starts from the stored copy and a `storage` listener adopts saves from other
+ *        tabs, so two open tabs never overwrite each other.
  *        Change requests follow issue #437: Draft ⇄ Pending → Approved | Rejected → Draft;
- *        approve refuses on conflict and reports a failed Discord sync for retry.
+ *        approve changes the record by the payload only, refuses on conflict, and keeps a failed
+ *        Discord post on the request (syncFailedAt) until retrySync succeeds. Save draft keeps the
+ *        reviewer's note; Submit moves it into the thread. Only the requester deletes a Draft.
  * [PROTOCOL]: Update this header on change, then check CLAUDE.md
  */
 import {
@@ -93,6 +97,8 @@ type Store = {
     retrySync: (crId: string) => boolean;
     comment: (crId: string, text: string) => void;
     withdraw: (crId: string) => void;
+    /** Requester only, Draft only: drops the request. */
+    deleteRequest: (crId: string) => void;
     setGoLive: (eventId: string, at: string | null) => void;
     setCancelled: (eventId: string, cancelled: boolean) => void;
     setRegistration: (eventId: string, regId: string, status: RegistrationStatus) => void;
@@ -138,6 +144,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             setStorageError(true);
         }
         setReady(true);
+        // Another tab saved: adopt its data so this tab never writes over it.
+        const onStorage = (e: StorageEvent) => {
+            if (e.key !== STORAGE_KEY || !e.newValue) return;
+            try {
+                const d = decode(e.newValue);
+                dataRef.current = d;
+                setData(d);
+            } catch {
+                /* keep this tab's copy when the other tab wrote something unreadable */
+            }
+        };
+        window.addEventListener("storage", onStorage);
+        return () => window.removeEventListener("storage", onStorage);
     }, []);
 
     useEffect(() => {
@@ -164,7 +183,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 | undefined,
             system = false,
         ) => {
-            const next = clone(dataRef.current);
+            // Start from the stored copy: it may hold a newer save from another tab.
+            let current = dataRef.current;
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) current = decode(raw);
+            } catch {
+                /* storage unavailable or unreadable: fall back to memory */
+            }
+            const next = clone(current);
             const rows = mutate(next) ?? [];
             const mirror =
                 next.integrations.discord.connected && next.integrations.discord.mirrorAudit;
@@ -357,6 +384,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                         reviewerId: null,
                         reviewNote: null,
                         resolvedAt: null,
+                        syncFailedAt: null,
                         createdAt: iso(),
                         comments: [],
                     };
@@ -378,19 +406,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 if (!cr || cr.requesterId !== meRef.current?.id) return;
                 if (cr.status !== "draft" && cr.status !== "rejected") return;
                 Object.assign(cr, requestBody(d, cr.entityType, entity, cr.operation === "create"));
-                // The rejection note stays in the thread so the history survives a resubmit.
-                if (cr.status === "rejected" && cr.reviewNote)
-                    cr.comments.push({
-                        id: uid(),
-                        authorId: cr.reviewerId ?? "",
-                        at: cr.resolvedAt ?? iso(),
-                        text: cr.reviewNote,
-                    });
+                // Save draft keeps the reviewer's note on screen. Submit moves it into the
+                // thread, so the history survives the resubmit.
+                if (submit) {
+                    if (cr.reviewNote)
+                        cr.comments.push({
+                            id: uid(),
+                            authorId: cr.reviewerId ?? "",
+                            at: cr.resolvedAt ?? iso(),
+                            text: cr.reviewNote,
+                        });
+                    cr.reviewerId = null;
+                    cr.reviewNote = null;
+                    cr.resolvedAt = null;
+                    cr.createdAt = iso();
+                }
                 cr.status = submit ? "pending" : "draft";
-                cr.reviewerId = null;
-                cr.reviewNote = null;
-                cr.resolvedAt = null;
-                if (submit) cr.createdAt = iso();
                 return [
                     {
                         action: submit ? "changeRequest.submit" : "changeRequest.draft",
@@ -405,6 +436,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             commit(d => {
                 const cr = d.changeRequests.find(c => c.id === crId);
                 if (!cr || cr.status !== "pending") return;
+                if (decision === "reject" && !note.trim()) return;
                 if (!canDecide(meRef.current, cr, d.grants, subjectOf(d, cr))) return;
                 const rows = listOf(d, cr.entityType);
                 const i = cr.entityId ? rows.findIndex(r => r.id === cr.entityId) : -1;
@@ -425,7 +457,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 }
                 cr.status = decision === "approve" ? "approved" : "rejected";
                 cr.reviewerId = meRef.current?.id ?? null;
-                cr.reviewNote = note || null;
+                cr.reviewNote = note.trim() || null;
                 cr.resolvedAt = iso();
                 if (decision === "reject") {
                     result = "rejected";
@@ -439,21 +471,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                     ];
                 }
                 const sync = !!opts?.sync && cr.entityType !== "resource";
+                // The record changes by the payload only. Sync to Discord decides whether
+                // the bot posts now; it never rewrites the requester's channel choice.
+                const stamp = cr.entityType === "member" ? {} : { updatedAt: iso() };
                 if (cr.operation === "create") {
                     const id = uid();
-                    rows.unshift({ ...(cr.payload as object), id } as Entity);
+                    rows.unshift({
+                        ...(cr.payload as object),
+                        id,
+                        createdAt: iso(),
+                        ...stamp,
+                    } as Entity);
                     cr.entityId = id;
                 } else if (target)
-                    rows[i] = applyPayload(
-                        target as unknown as Record<string, unknown>,
-                        cr.payload,
-                    ) as unknown as Entity;
+                    rows[i] = {
+                        ...applyPayload(target as unknown as Record<string, unknown>, cr.payload),
+                        ...stamp,
+                    } as unknown as Entity;
                 const applied = rows.find(r => r.id === cr.entityId);
-                if (cr.entityType === "event" && applied)
-                    (applied as SesaEvent).channels = {
-                        ...(applied as SesaEvent).channels,
-                        discord: sync,
-                    };
                 const out: {
                     action: string;
                     entityType: string;
@@ -471,7 +506,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 else if (d.integrations.discord.connected) {
                     result = "live";
                     out.push(syncRow(d, cr));
-                } else result = "syncFailed";
+                } else {
+                    // Live on the site, not posted: keep the failure so Retry survives the toast.
+                    result = "syncFailed";
+                    cr.syncFailedAt = iso();
+                    out.push({ ...syncRow(d, cr), action: "discord.syncFailed" });
+                }
                 return out;
             });
             return result;
@@ -479,8 +519,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         retrySync: crId => {
             const d = dataRef.current;
             const cr = d.changeRequests.find(c => c.id === crId);
-            if (!cr || !d.integrations.discord.connected) return false;
-            commit(next => [syncRow(next, cr)]);
+            if (!cr || cr.status !== "approved" || !d.integrations.discord.connected) return false;
+            commit(next => {
+                const live = next.changeRequests.find(c => c.id === crId);
+                if (live) live.syncFailedAt = null;
+                return [syncRow(next, cr)];
+            });
             return true;
         },
         comment: (crId, text) =>
@@ -512,7 +556,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                         action: "changeRequest.withdraw",
                         entityType: "changeRequest",
                         entityId: cr.id,
-                        label: cr.entityId ?? "",
+                        label: crLabel(
+                            cr,
+                            listOf(d, cr.entityType).find(r => r.id === cr.entityId),
+                        ),
+                    },
+                ];
+            }),
+        deleteRequest: crId =>
+            commit(d => {
+                const i = d.changeRequests.findIndex(c => c.id === crId);
+                const cr = d.changeRequests[i];
+                if (!cr || cr.status !== "draft" || cr.requesterId !== meRef.current?.id) return;
+                d.changeRequests.splice(i, 1);
+                return [
+                    {
+                        action: "changeRequest.delete",
+                        entityType: "changeRequest",
+                        entityId: cr.id,
+                        label: crLabel(
+                            cr,
+                            listOf(d, cr.entityType).find(r => r.id === cr.entityId),
+                        ),
                     },
                 ];
             }),

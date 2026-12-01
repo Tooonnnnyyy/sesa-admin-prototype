@@ -106,6 +106,8 @@ export type ChangeRequest = {
     reviewerId: string | null;
     reviewNote: string | null;
     resolvedAt: string | null;
+    /** Approved with Sync on while the Discord bot was offline; cleared by a successful retry. */
+    syncFailedAt: string | null;
     createdAt: string;
     comments: Comment[];
 };

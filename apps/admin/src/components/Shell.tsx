@@ -45,24 +45,12 @@ export function Shell({
     canGoBack: boolean;
     children: React.ReactNode;
 }) {
-    const { t, me, prefs, setLocale, setTheme, signOut, data, canReview } = useStore();
+    const { t, me, prefs, setLocale, setTheme, signOut, data, canDecide } = useStore();
     const [open, setOpen] = useState(false);
     const [palette, setPalette] = useState(false);
     const [menu, setMenu] = useState(false);
-    const pending = data.changeRequests.filter(
-        c =>
-            c.status === "pending" &&
-            canReview(
-                c.entityType,
-                c.entityType === "member"
-                    ? {
-                          kind: "member",
-                          id: c.entityId ?? "",
-                          teamKey: data.members.find(m => m.id === c.entityId)?.teamKey ?? "",
-                      }
-                    : undefined,
-            ),
-    ).length;
+    // Badge = requests this person can decide now (own requests wait for someone else).
+    const pending = data.changeRequests.filter(c => c.status === "pending" && canDecide(c)).length;
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
