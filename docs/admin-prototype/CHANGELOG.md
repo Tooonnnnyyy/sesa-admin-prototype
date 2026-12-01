@@ -14,6 +14,8 @@ Four independent reviews (flow chart, code logic, heuristic UX, share-readiness)
 - Closing a request returns to the tab (and filter) it came from, without jumping to the top.
 - Fixed the dashboard "Registrations per week" chart and the date fields overlapping at 1024px. Form errors are full sentences in EN and FR.
 - Docs: repo is public; run commands; REVIEW.md rewritten for v2; FLOWS §6 adds decisions 9–14 from the team's Discord feedback.
+- Figma page 05 follows the #437 chart edge for edge: 14 new frames (A1b queue after submit, conflict review → approve warning → "Conflict · stays pending", Discord-offline approve → sync failed → Retry → synced, M2b draft editor with Delete draft, M3b discard dialog for new requests, M6/M7 requester views after approve/reject). The audit script finds no dead ends, self-links or overlaps.
+- Figma editability: 16 text styles (v2/H1 … v2/Micro Bold) applied to all 2,456 text nodes; info banner bound to a color/info variable (6.3–6.9:1 dark); 235 default layer names replaced by role names.
 
 ## 0.3.1 — 2026-11-28 · Department scope and QA pass
 

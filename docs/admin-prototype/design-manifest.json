@@ -1,7 +1,7 @@
 {
-    "version": "0.3.1",
+    "version": "0.3.2",
     "status": "review",
-    "updated": "2026-11-28",
+    "updated": "2026-11-30",
     "repository": "Tooonnnnyyy/sesa-admin-prototype",
     "visibility": "public",
     "upstream": "uOttawaSESA/sesa-website",
@@ -305,7 +305,24 @@
             "v2 / Toast": "68:1523",
             "v2 / Toggle": "68:1532",
             "v2 / Field": "68:1548"
-        }
+        },
+        "addedFrames0_3_2": {
+            "M2b Edit modal · Draft": "89:2849",
+            "M3b Discard changes · New request": "89:3049",
+            "M6 My requests · Approved": "89:3142",
+            "M7 My requests · Rejected": "89:3241",
+            "A1b Queue · after submit": "90:3151",
+            "A2t Review · Trivia Night": "90:3268",
+            "A2g Review · Git Together Workshop": "90:3449",
+            "A6a Conflict review · Hack the Hill": "90:3632",
+            "A5c Approve dialog · conflict": "91:3927",
+            "A5d Approve dialog · Discord disconnected": "91:3792",
+            "A5g Approve dialog · Git Together": "91:3659",
+            "A4t Reject dialog · Trivia Night": "91:3385",
+            "A4g Reject dialog · note missing": "91:3521",
+            "A7b Approved · synced to Discord": "91:4050"
+        },
+        "textStyles": "16 local v2/* text styles (Raleway); every text node on page 05 and in v2 components uses one"
     },
     "v2ScreensAdded": {
         "08 Event · Schedule": "74:1492",
